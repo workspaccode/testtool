@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -39,10 +40,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       dialogTitle: 'Select APK/IPA/AAB file',
     );
     if (result != null && result.files.single.path != null) {
-      setState(() {
-        _lastPath = result.files.single.path;
-        _error = 'APK/IPA scan available in Phase 3 (MAST).';
-      });
+      _startScan(result.files.single.path!);
     }
   }
 
@@ -71,8 +69,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       );
       ref.read(activeTargetProvider.notifier).state = target;
       if (mounted) context.go('/scanning');
+    } else if (entity == FileSystemEntityType.file) {
+      final lower = path.toLowerCase();
+      if (!(lower.endsWith('.apk') || lower.endsWith('.aab') || lower.endsWith('.ipa'))) {
+        setState(() => _error = 'Only folders or .apk/.aab/.ipa files are supported.');
+        return;
+      }
+      final bytes = await File(path).readAsBytes();
+      final sha = sha256.convert(bytes).toString();
+      final target = ApkFileTarget(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        created: DateTime.now(),
+        absolutePath: path,
+        sha256: sha,
+      );
+      ref.read(activeTargetProvider.notifier).state = target;
+      if (mounted) context.go('/scanning');
     } else {
-      setState(() => _error = 'APK/IPA scan available in Phase 3 (MAST).');
+      setState(() => _error = 'Unsupported target type.');
     }
   }
 

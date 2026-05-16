@@ -6,6 +6,8 @@ import '../data/osv/osv_client.dart';
 import '../orchestrator/progress_bus.dart';
 import '../orchestrator/scan_orchestrator.dart';
 import '../scanners/base/subprocess_runner.dart';
+import '../scanners/mast_apktool/apktool_scanner.dart';
+import '../scanners/mast_mobsf/mobsf_scanner.dart';
 import '../scanners/registry.dart';
 import '../scanners/sast_dart_analyzer/dart_analyzer_scanner.dart';
 import '../scanners/sast_semgrep/semgrep_scanner.dart';
@@ -32,6 +34,8 @@ Future<void> configureDependencies() async {
   registry.register(() => ScaPubspecScanner(getIt<OsvClient>()));
   registry.register(() => DartAnalyzerScanner());
   registry.register(() => SemgrepScanner(getIt<SubprocessRunner>()));
+  registry.register(() => ApktoolScanner(getIt<SubprocessRunner>()));
+  registry.register(() => MobsfScanner());
   getIt.registerSingleton<ScannerRegistry>(registry);
 
   final bus = ProgressBus();
