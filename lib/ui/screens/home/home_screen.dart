@@ -13,6 +13,7 @@ import '../../../domain/models/scan_target.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../state/scan_providers.dart';
 import '../../theme/tokens.dart';
+import 'device_picker_dialog.dart';
 
 class _TargetOption {
   const _TargetOption({
@@ -48,6 +49,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       dialogTitle: 'Select Flutter project folder',
     );
     if (path != null) _startScan(path);
+  }
+
+  Future<void> _pickDevice() async {
+    final pick = await showDevicePickerDialog(context);
+    if (pick == null) return;
+    final target = LiveDeviceTarget(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      created: DateTime.now(),
+      adbSerial: pick.serial,
+      packageName: pick.packageName,
+    );
+    setState(() {
+      _lastPath = '${pick.serial} · ${pick.packageName}';
+      _error = null;
+    });
+    ref.read(activeTargetProvider.notifier).state = target;
+    if (mounted) context.go('/scanning');
   }
 
   Future<void> _pickApk() async {
@@ -255,9 +273,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         final isPrimary = opt.icon == Icons.folder_outlined || opt.icon == Icons.android;
                         return InkWell(
                           onTap: () {
-                            if (opt.icon == Icons.folder_outlined) _pickFolder();
-                            else if (opt.icon == Icons.android) _pickApk();
-                            else _showTargetInfo(context, opt);
+                            if (opt.icon == Icons.folder_outlined) {
+                              _pickFolder();
+                            } else if (opt.icon == Icons.android) {
+                              _pickApk();
+                            } else if (opt.icon == Icons.usb_outlined) {
+                              _pickDevice();
+                            } else {
+                              _showTargetInfo(context, opt);
+                            }
                           },
                           borderRadius: BorderRadius.circular(VibeyardTokens.radiusLg),
                           child: Container(

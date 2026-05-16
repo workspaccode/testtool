@@ -80,7 +80,7 @@ class _RtlSafetyVisitor extends RecursiveAstVisitor<void> {
     final last = lineInfo.locate(node.end);
     sink.emit(RuleFinding(
       ruleId: rule.id,
-      title: '${rule.title}',
+      title: rule.title,
       description: rule.description,
       severity: rule.severity,
       filePath: filePath,

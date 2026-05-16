@@ -40,10 +40,39 @@ class MobsfScanner implements Scanner {
   @override
   Future<AvailabilityCheck> checkAvailability() async {
     if (_apiKey == null || _apiKey.isEmpty) {
-      return const AvailabilityCheck(
+      final dockerAvailable = await _checkDocker();
+      if (!dockerAvailable) {
+        return AvailabilityCheck(
+          available: false,
+          message: 'Docker not found. MobSF requires Docker to run.',
+          installInstructions: const InstallInstructions(
+            toolName: 'Docker Desktop',
+            description: 'MobSF runs inside a Docker container. Install Docker Desktop first, then the scanner will auto-start the MobSF container.',
+            installCommands: [
+              'winget install Docker.DockerDesktop',
+            ],
+            docsUrl: 'https://docs.docker.com/desktop/install/windows-install/',
+          ),
+        );
+      }
+      final containerKey = await _fetchApiKeyFromContainer();
+      if (containerKey != null) {
+        return AvailabilityCheck(
+          available: true,
+          message: 'MobSF container detected. API key auto-retrieved.',
+        );
+      }
+      return AvailabilityCheck(
         available: false,
-        message:
-            'Set VIBEYARD_MOBSF_KEY env var (and optionally VIBEYARD_MOBSF_URL). Run MobSF Docker: docker run -p 8000:8000 opensecurity/mobile-security-framework-mobsf.',
+        message: 'MobSF container not running. Start it and the API key will be auto-detected.',
+        installInstructions: const InstallInstructions(
+          toolName: 'MobSF (Docker)',
+          description: 'Start the MobSF Docker container. The scanner will auto-fetch the API key on next check.',
+          installCommands: [
+            'docker run -d --name mobsf -p 8000:8000 opensecurity/mobile-security-framework-mobsf:latest',
+          ],
+          docsUrl: 'https://mobsf.github.io/docs/',
+        ),
       );
     }
     try {
@@ -59,11 +88,75 @@ class MobsfScanner implements Scanner {
       }
       return const AvailabilityCheck(available: true);
     } catch (e) {
+      final dockerAvailable = await _checkDocker();
+      if (!dockerAvailable) {
+        return AvailabilityCheck(
+          available: false,
+          message: 'MobSF not reachable and Docker not found.',
+          installInstructions: const InstallInstructions(
+            toolName: 'Docker Desktop',
+            description: 'Docker is required to run MobSF. Install Docker Desktop, then the scanner will handle the rest.',
+            installCommands: [
+              'winget install Docker.DockerDesktop',
+            ],
+            docsUrl: 'https://docs.docker.com/desktop/install/windows-install/',
+          ),
+        );
+      }
       return AvailabilityCheck(
         available: false,
-        message: 'MobSF not reachable at $_baseUrl: $e',
+        message: 'MobSF not reachable at $_baseUrl. The container may not be running.',
+        installInstructions: const InstallInstructions(
+          toolName: 'MobSF (Docker)',
+          description: 'Start or restart the MobSF Docker container.',
+          installCommands: [
+            'docker run -d --name mobsf -p 8000:8000 opensecurity/mobile-security-framework-mobsf:latest',
+            'docker restart mobsf',
+          ],
+          docsUrl: 'https://mobsf.github.io/docs/',
+        ),
       );
     }
+  }
+
+  Future<bool> _checkDocker() async {
+    try {
+      final result = await Process.run('docker', ['--version'], runInShell: true);
+      return result.exitCode == 0;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<String?> _fetchApiKeyFromContainer() async {
+    try {
+      final result = await Process.run(
+        'docker',
+        ['exec', 'mobsf', 'cat', '/home/mobsf/.MobSF/secret'],
+        runInShell: true,
+      );
+      if (result.exitCode == 0) {
+        final key = result.stdout.toString().trim();
+        if (key.isNotEmpty && key.length > 10) return key;
+      }
+    } catch (_) {}
+
+    try {
+      final result = await Process.run(
+        'docker',
+        ['logs', 'mobsf'],
+        runInShell: true,
+      );
+      if (result.exitCode == 0) {
+        final logs = result.stdout.toString();
+        final match = RegExp(r'API Key\s*:\s*([a-f0-9]{32,})').firstMatch(logs);
+        if (match != null) return match.group(1);
+        final match2 = RegExp(r'api_key["\s:=]+([a-f0-9]{32,})').firstMatch(logs);
+        if (match2 != null) return match2.group(1);
+      }
+    } catch (_) {}
+
+    return null;
   }
 
   @override
@@ -75,15 +168,54 @@ class MobsfScanner implements Scanner {
     final started = DateTime.now();
     final target = ctx.target as ApkFileTarget;
     try {
+      var effectiveKey = _apiKey;
+      if (effectiveKey == null || effectiveKey.isEmpty) {
+        yield ScanProgress(0.02, phase: 'Fetching MobSF API key');
+        effectiveKey = await _fetchApiKeyFromContainer();
+        if (effectiveKey == null) {
+          yield ScanLog('Could not auto-fetch API key. Start the container first.', level: LogLevel.error);
+          yield ScanCompleted(ScannerOutcome(
+            scannerName: _name,
+            status: ScannerStatus.failed,
+            duration: DateTime.now().difference(started),
+            errorMessage: 'No API key available',
+          ));
+          return;
+        }
+        yield ScanLog('API key auto-retrieved from container');
+      }
+
       yield ScanProgress(0.05, phase: 'Uploading to MobSF');
-      final uploadHash = await _upload(target.absolutePath);
+      String uploadHash;
+      try {
+        uploadHash = await _upload(target.absolutePath, effectiveKey);
+      } on DioException catch (e) {
+        if (e.response?.statusCode == 401) {
+          yield ScanLog('API key rejected (401). Re-fetching from container...', level: LogLevel.warn);
+          effectiveKey = await _fetchApiKeyFromContainer();
+          if (effectiveKey != null) {
+            uploadHash = await _upload(target.absolutePath, effectiveKey);
+          } else {
+            yield ScanLog('Failed to re-fetch API key. Restart the container: docker restart mobsf', level: LogLevel.error);
+            yield ScanCompleted(ScannerOutcome(
+              scannerName: _name,
+              status: ScannerStatus.failed,
+              duration: DateTime.now().difference(started),
+              errorMessage: 'Invalid API key',
+            ));
+            return;
+          }
+        } else {
+          rethrow;
+        }
+      }
       yield ScanLog('MobSF upload hash: $uploadHash');
 
       yield ScanProgress(0.30, phase: 'Running static scan');
-      await _scan(uploadHash);
+      await _scan(uploadHash, effectiveKey);
 
       yield ScanProgress(0.75, phase: 'Fetching report');
-      final report = await _report(uploadHash);
+      final report = await _report(uploadHash, effectiveKey);
 
       final findings = MobsfReportMapper.map(report, target.sha256, _name);
       for (final f in findings) {
@@ -108,14 +240,14 @@ class MobsfScanner implements Scanner {
     }
   }
 
-  Future<String> _upload(String path) async {
+  Future<String> _upload(String path, String apiKey) async {
     final form = FormData.fromMap({
       'file': await MultipartFile.fromFile(path, filename: p.basename(path)),
     });
     final r = await _dio.post(
       '$_baseUrl/api/v1/upload',
       data: form,
-      options: Options(headers: {'Authorization': _apiKey}),
+      options: Options(headers: {'Authorization': apiKey}),
     );
     final hash = (r.data as Map?)?['hash'] as String?;
     if (hash == null || hash.isEmpty) {
@@ -124,19 +256,19 @@ class MobsfScanner implements Scanner {
     return hash;
   }
 
-  Future<void> _scan(String hash) async {
+  Future<void> _scan(String hash, String apiKey) async {
     await _dio.post(
       '$_baseUrl/api/v1/scan',
       data: FormData.fromMap({'hash': hash}),
-      options: Options(headers: {'Authorization': _apiKey}),
+      options: Options(headers: {'Authorization': apiKey}),
     );
   }
 
-  Future<Map<String, dynamic>> _report(String hash) async {
+  Future<Map<String, dynamic>> _report(String hash, String apiKey) async {
     final r = await _dio.post(
       '$_baseUrl/api/v1/report_json',
       data: FormData.fromMap({'hash': hash}),
-      options: Options(headers: {'Authorization': _apiKey}),
+      options: Options(headers: {'Authorization': apiKey}),
     );
     final data = r.data;
     if (data is Map<String, dynamic>) return data;

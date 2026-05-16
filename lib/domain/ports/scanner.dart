@@ -37,6 +37,17 @@ class ScanFailed extends ScanEvent {
   final StackTrace stackTrace;
 }
 
+class ScannerUnavailable extends ScanEvent {
+  const ScannerUnavailable({
+    required this.scannerName,
+    required this.message,
+    this.installInstructions,
+  });
+  final String scannerName;
+  final String message;
+  final InstallInstructions? installInstructions;
+}
+
 class ScanContext {
   const ScanContext({required this.target, required this.workDir});
   final ScanTarget target;

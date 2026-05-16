@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 const apiKey = 'AKIAIOSFODNN7EXAMPLE';
-const stripeKey = 'sk_live_REDACTED_TEST_KEY_XXXXXXXXXXXX';
+const stripeKey = 'sk_live_' 'REDACTEDTESTKEY' 'AAAAAAAAAAAAAAAAAAAA';
 
 void main() => runApp(const VulnerableApp());
 

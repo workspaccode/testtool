@@ -35,6 +35,15 @@ class SemgrepScanner implements Scanner {
       available: ok,
       missingBinaries: ok ? const [] : const ['semgrep'],
       message: ok ? null : 'semgrep not found in PATH. Install via "pipx install semgrep".',
+      installInstructions: ok ? null : const InstallInstructions(
+        toolName: 'semgrep',
+        description: 'Semgrep is a fast, open-source static analysis tool. It requires Python 3.8+ on your system.',
+        installCommands: [
+          'pipx install semgrep',
+          'pip install semgrep',
+        ],
+        docsUrl: 'https://semgrep.dev/docs/getting-started/',
+      ),
     );
   }
 

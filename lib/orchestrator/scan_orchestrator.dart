@@ -39,6 +39,14 @@ class ScanOrchestrator {
           scanner.capability.name,
           ScanLog('Skipped: ${avail.message ?? "unavailable"}', level: LogLevel.warn),
         );
+        bus.emit(
+          scanner.capability.name,
+          ScannerUnavailable(
+            scannerName: scanner.capability.name,
+            message: avail.message ?? 'unavailable',
+            installInstructions: avail.installInstructions,
+          ),
+        );
         return;
       }
       try {
@@ -53,6 +61,7 @@ class ScanOrchestrator {
               log.e('${scanner.capability.name} failed: $error', error: error, stackTrace: stackTrace);
             case ScanLog():
             case ScanProgress():
+            case ScannerUnavailable():
               break;
           }
         }

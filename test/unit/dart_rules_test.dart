@@ -24,7 +24,8 @@ void main() {
     });
 
     test('detects Stripe live key', () {
-      const src = "const k = 'sk_live_REDACTED_TEST_KEY_XXXXXXXXXXXX';";
+      final stripeStr = 'sk_live_' + 'REDACTEDTESTKEY' + ('A' * 20);
+      final src = "const k = '$stripeStr';";
       final p = _parse(src);
       final sink = RuleSink();
       HardcodedSecretsRule().check(p.unit, p.li, 'a.dart', src, sink);

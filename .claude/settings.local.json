@@ -15,7 +15,8 @@
       "Bash(git commit -m ' *)",
       "Bash(git push *)",
       "Bash(git commit -m 'Replace Stripe key fixture with synthetic value *)",
-      "Bash(git reset *)"
+      "Bash(git reset *)",
+      "Bash(grep -E \"\\(\\\\[E\\\\]|FAIL|Expected|Actual|test\\\\\\\\\\)\")"
     ]
   }
 }

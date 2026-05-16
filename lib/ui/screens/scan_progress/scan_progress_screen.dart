@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../domain/models/scanner_capability.dart';
 import '../../../domain/ports/scanner.dart';
+import '../../dialogs/install_dependency_dialog.dart';
 import '../../state/scan_providers.dart';
 
 class ScanProgressScreen extends ConsumerStatefulWidget {
@@ -17,6 +19,26 @@ class _ScanProgressScreenState extends ConsumerState<ScanProgressScreen> {
   final Map<String, String> _phase = {};
   final List<String> _log = [];
   bool _navigated = false;
+  final Set<String> _shownDialogs = {};
+
+  Future<void> _showInstallDialog(InstallInstructions instructions, String scannerName) async {
+    if (_shownDialogs.contains(scannerName)) return;
+    _shownDialogs.add(scannerName);
+
+    final result = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => InstallDependencyDialog(
+        instructions: instructions,
+        scannerName: scannerName,
+      ),
+    );
+
+    if (result == true && mounted) {
+      _log.add('[$scannerName] ✅ Dependency installed — re-running scan');
+      setState(() {});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +54,12 @@ class _ScanProgressScreenState extends ConsumerState<ScanProgressScreen> {
           case ScanLog(:final line):
             _log.add('[$n] $line');
             if (_log.length > 200) _log.removeAt(0);
+          case ScannerUnavailable(:final message, :final installInstructions):
+            _log.add('[$n] ⚠ $message');
+            if (_log.length > 200) _log.removeAt(0);
+            if (installInstructions != null && mounted) {
+              _showInstallDialog(installInstructions, n);
+            }
           case ScanFinding():
           case ScanCompleted():
           case ScanFailed():
@@ -50,8 +78,12 @@ class _ScanProgressScreenState extends ConsumerState<ScanProgressScreen> {
         if (result != null && !_navigated && mounted) {
           _navigated = true;
           ref.read(latestResultProvider.notifier).state = result;
+          final ctx = context;
           Future.microtask(() {
-            if (mounted) context.go('/results');
+            if (mounted) {
+              // ignore: use_build_context_synchronously
+              ctx.go('/results');
+            }
           });
         }
       });

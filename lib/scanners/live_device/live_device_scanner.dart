@@ -158,6 +158,8 @@ class LiveDeviceScanner implements Scanner {
             yield ev;
           case ScanCompleted():
             yield ScanLog('${scanner.capability.name} completed: ${ev.outcome.findingsCount} findings', level: LogLevel.info);
+          case ScannerUnavailable():
+            yield ScanLog('${scanner.capability.name} unavailable: ${ev.message}', level: LogLevel.warn);
           case ScanFailed():
             yield ScanLog('${scanner.capability.name} failed: ${ev.error}', level: LogLevel.error);
         }
