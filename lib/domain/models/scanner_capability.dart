@@ -28,8 +28,23 @@ class AvailabilityCheck {
     required this.available,
     this.missingBinaries = const [],
     this.message,
+    this.installInstructions,
   });
   final bool available;
   final List<String> missingBinaries;
   final String? message;
+  final InstallInstructions? installInstructions;
+}
+
+class InstallInstructions {
+  const InstallInstructions({
+    required this.toolName,
+    required this.description,
+    required this.installCommands,
+    this.docsUrl,
+  });
+  final String toolName;
+  final String description;
+  final List<String> installCommands;
+  final String? docsUrl;
 }

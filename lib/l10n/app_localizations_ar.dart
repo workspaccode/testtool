@@ -13,13 +13,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get homeSubtitle =>
-      'اسحب مجلد المشروع، ملف APK/IPA، الصق رابط Git، أو وصّل جهازًا.';
+      'اختر هدف الفحص أو اسحب ملفًا/مجلدًا وأفلته أدناه.';
 
   @override
   String get dropZoneLabel => 'أفلت هنا';
 
   @override
-  String get dropZoneHint => 'مجلد، APK، IPA، أو AAB';
+  String get dropZoneHint => 'اسحب وأفلت مجلدًا أو ملف APK أو IPA أو AAB هنا';
 
   @override
   String get pickFolder => 'اختر مجلد';

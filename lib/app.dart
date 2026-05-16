@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import 'l10n/app_localizations.dart';
 import 'ui/screens/home/home_screen.dart';
+import 'ui/screens/inspector/inspector_shell.dart';
 import 'ui/screens/results/results_screen.dart';
 import 'ui/screens/scan_progress/scan_progress_screen.dart';
 import 'ui/screens/settings/settings_screen.dart';
@@ -15,6 +16,7 @@ final _router = GoRouter(
     GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
     GoRoute(path: '/scanning', builder: (context, state) => const ScanProgressScreen()),
     GoRoute(path: '/results', builder: (context, state) => const ResultsScreen()),
+    GoRoute(path: '/inspector', builder: (context, state) => const InspectorScreen()),
     GoRoute(path: '/settings', builder: (context, state) => const SettingsScreen()),
   ],
 );

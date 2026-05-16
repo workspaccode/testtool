@@ -51,6 +51,8 @@ dependencies:
 
   flex_color_scheme: ^8.0.2
   flutter_svg: ^2.0.16
+  webview_flutter: ^4.8.0
+  vm_service: ^14.3.1
 
 dev_dependencies:
   flutter_test:

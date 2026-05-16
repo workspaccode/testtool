@@ -107,7 +107,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Drop a project folder, APK/IPA file, paste a Git URL, or attach a device.'**
+  /// **'Choose a scan target or drag & drop a file/folder below.'**
   String get homeSubtitle;
 
   /// No description provided for @dropZoneLabel.
@@ -119,7 +119,7 @@ abstract class AppLocalizations {
   /// No description provided for @dropZoneHint.
   ///
   /// In en, this message translates to:
-  /// **'Folder, APK, IPA, or AAB'**
+  /// **'Drag & drop a folder, APK, IPA, or AAB file here'**
   String get dropZoneHint;
 
   /// No description provided for @pickFolder.

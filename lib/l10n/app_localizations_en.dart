@@ -13,13 +13,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeSubtitle =>
-      'Drop a project folder, APK/IPA file, paste a Git URL, or attach a device.';
+      'Choose a scan target or drag & drop a file/folder below.';
 
   @override
   String get dropZoneLabel => 'Drop here';
 
   @override
-  String get dropZoneHint => 'Folder, APK, IPA, or AAB';
+  String get dropZoneHint => 'Drag & drop a folder, APK, IPA, or AAB file here';
 
   @override
   String get pickFolder => 'Pick folder';

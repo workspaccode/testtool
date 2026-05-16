@@ -70,6 +70,11 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
         ),
         title: Text('Results · ${result.findings.length} findings'),
         actions: [
+          IconButton(
+            tooltip: 'Open Inspector',
+            icon: const Icon(Icons.analytics_outlined),
+            onPressed: () => context.push('/inspector'),
+          ),
           PopupMenuButton<String>(
             tooltip: 'Export',
             icon: const Icon(Icons.download),
