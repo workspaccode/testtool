@@ -1,0 +1,11 @@
+{
+  "@@locale": "en",
+  "homeTitle": "Scan a Flutter project",
+  "homeSubtitle": "Drop a project folder, APK/IPA file, paste a Git URL, or attach a device.",
+  "dropZoneLabel": "Drop here",
+  "dropZoneHint": "Folder, APK, IPA, or AAB",
+  "pickFolder": "Pick folder",
+  "pickApk": "Pick APK / IPA",
+  "pickGit": "Git URL",
+  "pickDevice": "Live device"
+}

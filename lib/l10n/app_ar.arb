@@ -1,0 +1,11 @@
+{
+  "@@locale": "ar",
+  "homeTitle": "فحص مشروع Flutter",
+  "homeSubtitle": "اسحب مجلد المشروع، ملف APK/IPA، الصق رابط Git، أو وصّل جهازًا.",
+  "dropZoneLabel": "أفلت هنا",
+  "dropZoneHint": "مجلد، APK، IPA، أو AAB",
+  "pickFolder": "اختر مجلد",
+  "pickApk": "اختر APK / IPA",
+  "pickGit": "رابط Git",
+  "pickDevice": "جهاز متصل"
+}

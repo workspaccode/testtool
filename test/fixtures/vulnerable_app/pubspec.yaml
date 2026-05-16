@@ -1,0 +1,19 @@
+name: vulnerable_app
+description: "Deliberately vulnerable fixture for vibeyard SCA tests."
+publish_to: 'none'
+version: 0.0.1
+
+environment:
+  sdk: ^3.0.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: 0.13.0
+  archive: 3.3.1
+  dio: 4.0.0
+  image_picker: 0.8.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

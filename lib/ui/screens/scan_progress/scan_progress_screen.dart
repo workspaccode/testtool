@@ -1,0 +1,108 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../domain/ports/scanner.dart';
+import '../../state/scan_providers.dart';
+
+class ScanProgressScreen extends ConsumerStatefulWidget {
+  const ScanProgressScreen({super.key});
+
+  @override
+  ConsumerState<ScanProgressScreen> createState() => _ScanProgressScreenState();
+}
+
+class _ScanProgressScreenState extends ConsumerState<ScanProgressScreen> {
+  final Map<String, double> _progress = {};
+  final Map<String, String> _phase = {};
+  final List<String> _log = [];
+  bool _navigated = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final stream = ref.watch(progressStreamProvider);
+    final scan = ref.watch(scanRunnerProvider);
+
+    stream.whenData((ev) {
+      final n = ev.scannerName;
+      switch (ev.event) {
+        case ScanProgress(:final fraction, :final phase):
+          _progress[n] = fraction;
+          if (phase != null) _phase[n] = phase;
+        case ScanLog(:final line):
+          _log.add('[$n] $line');
+          if (_log.length > 200) _log.removeAt(0);
+        case ScanFinding():
+        case ScanCompleted():
+        case ScanFailed():
+          break;
+      }
+    });
+
+    scan.whenData((result) {
+      if (result != null && !_navigated) {
+        _navigated = true;
+        ref.read(latestResultProvider.notifier).state = result;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) context.go('/results');
+        });
+      }
+    });
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Scanning…')),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Active scanners', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            ..._progress.entries.map((e) => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: Text(e.key)),
+                          Text('${(e.value * 100).toStringAsFixed(0)}%'),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      LinearProgressIndicator(value: e.value),
+                      if (_phase[e.key] != null)
+                        Text(_phase[e.key]!, style: const TextStyle(fontSize: 11)),
+                    ],
+                  ),
+                )),
+            const SizedBox(height: 16),
+            Text('Log', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: ListView.builder(
+                  reverse: false,
+                  itemCount: _log.length,
+                  itemBuilder: (_, i) => Text(
+                    _log[i],
+                    style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            if (scan.hasError)
+              Text('Error: ${scan.error}',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          ],
+        ),
+      ),
+    );
+  }
+}
