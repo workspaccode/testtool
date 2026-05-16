@@ -9,7 +9,9 @@ import 'package:go_router/go_router.dart';
 import '../../../domain/models/scan_result.dart';
 import '../../../domain/models/severity.dart';
 import '../../../domain/models/vulnerability.dart';
+import '../../../reporting/exporters/html_exporter.dart';
 import '../../../reporting/exporters/json_exporter.dart';
+import '../../../reporting/exporters/sarif_exporter.dart';
 import '../../state/scan_providers.dart';
 import 'widgets/cve_detail_panel.dart';
 import 'widgets/finding_tile.dart';
@@ -68,24 +70,15 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
         ),
         title: Text('Results · ${result.findings.length} findings'),
         actions: [
-          IconButton(
-            tooltip: 'Export JSON',
+          PopupMenuButton<String>(
+            tooltip: 'Export',
             icon: const Icon(Icons.download),
-            onPressed: () async {
-              final path = await FilePicker.platform.saveFile(
-                dialogTitle: 'Save report',
-                fileName: 'vibeyard-report-${result.runId}.json',
-                type: FileType.custom,
-                allowedExtensions: ['json'],
-              );
-              if (path == null) return;
-              final json = JsonExporter.export(result);
-              await File(path).writeAsString(const JsonEncoder.withIndent('  ').convert(json));
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Saved to $path')),
-              );
-            },
+            onSelected: (format) => _export(context, result, format),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'json', child: Text('Export JSON')),
+              PopupMenuItem(value: 'sarif', child: Text('Export SARIF (VS Code)')),
+              PopupMenuItem(value: 'html', child: Text('Export HTML')),
+            ],
           ),
         ],
       ),
@@ -164,6 +157,31 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _export(BuildContext context, dynamic result, String format) async {
+    final ext = format == 'sarif' ? 'sarif' : format;
+    final path = await FilePicker.platform.saveFile(
+      dialogTitle: 'Save $format report',
+      fileName: 'vibeyard-report-${result.runId}.$ext',
+      type: FileType.custom,
+      allowedExtensions: [ext],
+    );
+    if (path == null) return;
+    String content;
+    switch (format) {
+      case 'json':
+        content = const JsonEncoder.withIndent('  ').convert(JsonExporter.export(result));
+      case 'sarif':
+        content = const JsonEncoder.withIndent('  ').convert(SarifExporter.export(result));
+      case 'html':
+        content = HtmlExporter.export(result);
+      default:
+        return;
+    }
+    await File(path).writeAsString(content);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Saved to $path')));
   }
 
   Widget _filterBar() {

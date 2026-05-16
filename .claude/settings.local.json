@@ -9,7 +9,10 @@
       "Bash(flutter gen-l10n *)",
       "Bash(flutter analyze *)",
       "Bash(flutter test *)",
-      "Bash(flutter build *)"
+      "Bash(flutter build *)",
+      "Bash(git checkout *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)"
     ]
   }
 }
