@@ -82,6 +82,7 @@ class ScanOrchestrator {
   String _resolveWorkDir(ScanTarget target) => switch (target) {
         SourceDirTarget t => t.absolutePath,
         ApkFileTarget t => t.absolutePath,
+        LiveDeviceTarget _ => '.',
         _ => '.',
       };
 
