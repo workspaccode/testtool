@@ -14,6 +14,23 @@ import '../../../l10n/app_localizations.dart';
 import '../../state/scan_providers.dart';
 import '../../theme/tokens.dart';
 
+class _TargetOption {
+  const _TargetOption({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.description,
+    required this.badges,
+  });
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final String description;
+  final List<String> badges;
+}
+
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -90,9 +107,97 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  void _showTargetInfo(BuildContext context, _TargetOption option) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: Icon(option.icon, color: option.color, size: 48),
+        title: Text(option.title),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(option.description, style: const TextStyle(fontSize: 14)),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: option.badges.map((b) => Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: option.color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  b,
+                  style: TextStyle(fontSize: 12, color: option.color),
+                ),
+              )).toList(),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final cs = Theme.of(context).colorScheme;
+
+    const options = [
+      _TargetOption(
+        icon: Icons.folder_outlined,
+        color: Colors.blue,
+        title: 'Flutter Project Folder',
+        subtitle: 'Source code scan (SCA + SAST + UI/UX)',
+        description:
+            'Select the root folder of a Flutter app — the same directory that contains pubspec.yaml and pubspec.lock. '
+            'The scanner will analyze dependencies (SCA), source code patterns (SAST), and layout/accessibility heuristics (UI/UX). '
+            '\n\nMake sure you ran flutter pub get before scanning.',
+        badges: ['pubspec.yaml', 'pubspec.lock', 'lib/', '.dart files'],
+      ),
+      _TargetOption(
+        icon: Icons.android,
+        color: Colors.green,
+        title: 'APK / AAB / IPA File',
+        subtitle: 'Binary scan (MAST — MobSF + APK metadata)',
+        description:
+            'Select a compiled Android APK, Android App Bundle (AAB), or iOS IPA file. '
+            'The scanner will inspect the binary for manifest misconfigurations, signature issues, and run a full MobSF static analysis. '
+            '\n\nWorks with debug, profile, and release builds. Release builds give the most realistic security posture.',
+        badges: ['.apk (debug/profile/release)', '.aab', '.ipa'],
+      ),
+      _TargetOption(
+        icon: Icons.cloud_outlined,
+        color: Colors.purple,
+        title: 'Git Repository URL',
+        subtitle: 'Clone + scan (coming soon)',
+        description:
+            'Paste a Git URL to clone the repository into a temporary folder and scan it automatically. '
+            'Supports public repos and private repos with SSH key or HTTPS token. '
+            '\n\nComing in a future release.',
+        badges: ['https://...', 'git@github.com:...', 'branch/tag support'],
+      ),
+      _TargetOption(
+        icon: Icons.usb_outlined,
+        color: Colors.orange,
+        title: 'Live Android Device',
+        subtitle: 'ADB pull + scan (MAST pipeline)',
+        description:
+            'Connect an Android device via USB with USB debugging enabled. '
+            'The scanner will list installed apps, pull the APK from the device, and run the full MAST pipeline (APK metadata + MobSF). '
+            '\n\nRequires adb on your PATH. Install via: winget install Google.PlatformTools',
+        badges: ['USB debugging', 'adb required', 'no root needed'],
+      ),
+    ];
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Vibeyard'),
@@ -138,93 +243,151 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             const SizedBox(height: VibeyardTokens.spaceLg),
             Expanded(
-              child: DropTarget(
-                onDragEntered: (_) => setState(() => _dragOver = true),
-                onDragExited: (_) => setState(() => _dragOver = false),
-                onDragDone: (detail) {
-                  setState(() => _dragOver = false);
-                  if (detail.files.isNotEmpty) {
-                    _startScan(detail.files.first.path);
-                  }
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: _dragOver
-                          ? Theme.of(context).colorScheme.primary
-                          : Theme.of(context).colorScheme.outlineVariant,
-                      width: _dragOver ? 2 : 1,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: GridView.count(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: VibeyardTokens.spaceMd,
+                      crossAxisSpacing: VibeyardTokens.spaceMd,
+                      childAspectRatio: 1.3,
+                      children: options.map((opt) {
+                        final isPrimary = opt.icon == Icons.folder_outlined || opt.icon == Icons.android;
+                        return InkWell(
+                          onTap: () {
+                            if (opt.icon == Icons.folder_outlined) _pickFolder();
+                            else if (opt.icon == Icons.android) _pickApk();
+                            else _showTargetInfo(context, opt);
+                          },
+                          borderRadius: BorderRadius.circular(VibeyardTokens.radiusLg),
+                          child: Container(
+                            padding: const EdgeInsets.all(VibeyardTokens.spaceMd),
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: opt.color.withValues(alpha: 0.3),
+                                width: 1,
+                              ),
+                              borderRadius: BorderRadius.circular(VibeyardTokens.radiusLg),
+                              color: opt.color.withValues(alpha: 0.06),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(opt.icon, color: opt.color, size: 32),
+                                    const SizedBox(width: VibeyardTokens.spaceSm),
+                                    Expanded(
+                                      child: Text(
+                                        opt.title,
+                                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                          color: opt.color,
+                                        ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    if (!isPrimary)
+                                      Icon(Icons.info_outline, size: 18, color: cs.onSurfaceVariant),
+                                  ],
+                                ),
+                                const SizedBox(height: VibeyardTokens.spaceSm),
+                                Text(
+                                  opt.subtitle,
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: cs.onSurfaceVariant,
+                                  ),
+                                ),
+                                const Spacer(),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  children: opt.badges.take(2).map((b) => Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: opt.color.withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      b,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: opt.color,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  )).toList(),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }).toList(),
                     ),
-                    borderRadius: BorderRadius.circular(VibeyardTokens.radiusLg),
-                    color: _dragOver
-                        ? Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.2)
-                        : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
                   ),
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.cloud_upload_outlined,
-                          size: 72,
-                          color: Theme.of(context).colorScheme.primary,
+                  const SizedBox(height: VibeyardTokens.spaceMd),
+                  DropTarget(
+                    onDragEntered: (_) => setState(() => _dragOver = true),
+                    onDragExited: (_) => setState(() => _dragOver = false),
+                    onDragDone: (detail) {
+                      setState(() => _dragOver = false);
+                      if (detail.files.isNotEmpty) {
+                        _startScan(detail.files.first.path);
+                      }
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      height: 80,
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: _dragOver
+                              ? cs.primary
+                              : cs.outlineVariant,
+                          width: _dragOver ? 2 : 1,
                         ),
-                        const SizedBox(height: VibeyardTokens.spaceMd),
-                        Text(
-                          l10n.dropZoneLabel,
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: VibeyardTokens.spaceSm),
-                        Text(l10n.dropZoneHint),
-                        const SizedBox(height: VibeyardTokens.spaceLg),
-                        Wrap(
-                          spacing: VibeyardTokens.spaceMd,
+                        borderRadius: BorderRadius.circular(VibeyardTokens.radiusMd),
+                        color: _dragOver
+                            ? cs.primaryContainer.withValues(alpha: 0.2)
+                            : cs.surfaceContainerHighest.withValues(alpha: 0.3),
+                      ),
+                      child: Center(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            FilledButton.icon(
-                              onPressed: _pickFolder,
-                              icon: const Icon(Icons.folder_open),
-                              label: Text(l10n.pickFolder),
+                            Icon(
+                              Icons.cloud_upload_outlined,
+                              size: 32,
+                              color: cs.primary,
                             ),
-                            OutlinedButton.icon(
-                              onPressed: _pickApk,
-                              icon: const Icon(Icons.android),
-                              label: Text(l10n.pickApk),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: null,
-                              icon: const Icon(Icons.cloud),
-                              label: Text(l10n.pickGit),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: null,
-                              icon: const Icon(Icons.usb),
-                              label: Text(l10n.pickDevice),
+                            const SizedBox(width: VibeyardTokens.spaceSm),
+                            Text(
+                              _dragOver ? 'Drop to scan' : l10n.dropZoneHint,
+                              style: Theme.of(context).textTheme.bodyMedium,
                             ),
                           ],
                         ),
-                        if (_lastPath != null) ...[
-                          const SizedBox(height: VibeyardTokens.spaceLg),
-                          Container(
-                            padding: const EdgeInsets.all(VibeyardTokens.spaceSm),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(VibeyardTokens.radiusSm),
-                            ),
-                            child: SelectableText(_lastPath!),
-                          ),
-                        ],
-                        if (_error != null) ...[
-                          const SizedBox(height: VibeyardTokens.spaceSm),
-                          Text(
-                            _error!,
-                            style: TextStyle(color: Theme.of(context).colorScheme.error),
-                          ),
-                        ],
-                      ],
+                      ),
                     ),
                   ),
-                ),
+                  if (_lastPath != null) ...[
+                    const SizedBox(height: VibeyardTokens.spaceSm),
+                    Container(
+                      padding: const EdgeInsets.all(VibeyardTokens.spaceSm),
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(VibeyardTokens.radiusSm),
+                      ),
+                      child: SelectableText(_lastPath!, style: const TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                  if (_error != null) ...[
+                    const SizedBox(height: VibeyardTokens.spaceSm),
+                    Text(
+                      _error!,
+                      style: TextStyle(color: cs.error),
+                    ),
+                  ],
+                ],
               ),
             ),
           ],

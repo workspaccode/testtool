@@ -14,6 +14,7 @@ import '../scanners/registry.dart';
 import '../scanners/sast_dart_analyzer/dart_analyzer_scanner.dart';
 import '../scanners/sast_semgrep/semgrep_scanner.dart';
 import '../scanners/sca_pubspec/sca_pubspec_scanner.dart';
+import '../scanners/uiux/uiux_scanner.dart';
 import 'paths.dart';
 
 final getIt = GetIt.instance;
@@ -42,6 +43,7 @@ Future<void> configureDependencies() async {
   registry.register(() => ApktoolScanner(getIt<SubprocessRunner>()));
   registry.register(() => MobsfScanner());
   registry.register(() => LiveDeviceScanner(getIt<AdbClient>(), getIt<SubprocessRunner>()));
+  registry.register(() => UiUxScanner());
   getIt.registerSingleton<ScannerRegistry>(registry);
 
   final bus = ProgressBus();

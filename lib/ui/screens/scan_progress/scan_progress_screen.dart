@@ -20,33 +20,41 @@ class _ScanProgressScreenState extends ConsumerState<ScanProgressScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final stream = ref.watch(progressStreamProvider);
     final scan = ref.watch(scanRunnerProvider);
 
-    stream.whenData((ev) {
-      final n = ev.scannerName;
-      switch (ev.event) {
-        case ScanProgress(:final fraction, :final phase):
-          _progress[n] = fraction;
-          if (phase != null) _phase[n] = phase;
-        case ScanLog(:final line):
-          _log.add('[$n] $line');
-          if (_log.length > 200) _log.removeAt(0);
-        case ScanFinding():
-        case ScanCompleted():
-        case ScanFailed():
-          break;
-      }
+    ref.listen(progressStreamProvider, (_, next) {
+      next.whenData((ev) {
+        final n = ev.scannerName;
+        switch (ev.event) {
+          case ScanProgress(:final fraction, :final phase):
+            _progress[n] = fraction;
+            if (phase != null) _phase[n] = phase;
+          case ScanLog(:final line):
+            _log.add('[$n] $line');
+            if (_log.length > 200) _log.removeAt(0);
+          case ScanFinding():
+          case ScanCompleted():
+          case ScanFailed():
+            break;
+        }
+        if (mounted) {
+          Future.microtask(() {
+            if (mounted) setState(() {});
+          });
+        }
+      });
     });
 
-    scan.whenData((result) {
-      if (result != null && !_navigated) {
-        _navigated = true;
-        ref.read(latestResultProvider.notifier).state = result;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) context.go('/results');
-        });
-      }
+    ref.listen(scanRunnerProvider, (_, next) {
+      next.whenData((result) {
+        if (result != null && !_navigated && mounted) {
+          _navigated = true;
+          ref.read(latestResultProvider.notifier).state = result;
+          Future.microtask(() {
+            if (mounted) context.go('/results');
+          });
+        }
+      });
     });
 
     return Scaffold(
