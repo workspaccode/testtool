@@ -40,12 +40,40 @@ void main() {
       const xml = '<application android:debuggable="false" '
           'android:allowBackup="false" '
           'android:usesCleartextTraffic="false" '
-          'android:networkSecurityConfig="@xml/nsc"/>';
+          'android:networkSecurityConfig="@xml/nsc" '
+          'android:fullBackupContent="@xml/no_backup"/>';
       final f = ManifestRules.check(xml, toolUsed: 'apktool');
       expect(f.any((x) => x.ruleId == 'VBY-AND-005'), false);
       expect(f.any((x) => x.ruleId == 'VBY-AND-001'), false);
       expect(f.any((x) => x.ruleId == 'VBY-AND-002'), false);
       expect(f.any((x) => x.ruleId == 'VBY-AND-003'), false);
+      expect(f.any((x) => x.ruleId == 'VBY-AND-008'), false);
+    });
+
+    test('exported provider → VBY-AND-006 high', () {
+      const xml = '<provider android:name=".P" android:exported="true"/>';
+      final f = ManifestRules.check(xml, toolUsed: 'apktool');
+      expect(f.any((x) => x.ruleId == 'VBY-AND-006'), true);
+    });
+
+    test('custom taskAffinity → VBY-AND-007', () {
+      const xml = '<activity android:taskAffinity="com.foo"/>';
+      final f = ManifestRules.check(xml, toolUsed: 'apktool');
+      expect(f.any((x) => x.ruleId == 'VBY-AND-007'), true);
+    });
+
+    test('protectionLevel=normal custom permission → VBY-AND-009', () {
+      const xml = '<permission android:name="X" android:protectionLevel="normal"/>';
+      final f = ManifestRules.check(xml, toolUsed: 'apktool');
+      expect(f.any((x) => x.ruleId == 'VBY-AND-009'), true);
+    });
+
+    test('dangerous permissions → VBY-AND-010', () {
+      const xml =
+          '<uses-permission android:name="android.permission.READ_SMS"/>'
+          '<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>';
+      final f = ManifestRules.check(xml, toolUsed: 'apktool');
+      expect(f.any((x) => x.ruleId == 'VBY-AND-010'), true);
     });
   });
 }

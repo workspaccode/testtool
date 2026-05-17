@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:analyzer/dart/analysis/utilities.dart';
@@ -12,10 +13,21 @@ import '../../domain/models/scanner_capability.dart';
 import '../../domain/models/vulnerability.dart';
 import '../../domain/ports/scanner.dart';
 import 'rule_base.dart';
+import 'rules/backend_url_security.dart';
+import 'rules/bluetooth_security.dart';
+import 'rules/command_injection.dart';
 import 'rules/hardcoded_secrets.dart';
 import 'rules/insecure_http.dart';
 import 'rules/insecure_random.dart';
+import 'rules/insecure_storage.dart';
+import 'rules/missing_cert_pinning.dart';
+import 'rules/path_traversal.dart';
+import 'rules/sql_injection.dart';
+import 'rules/trust_all_certs.dart';
+import 'rules/unsafe_deeplink.dart';
+import 'rules/weak_crypto.dart';
 import 'rules/webview_javascript.dart';
+import 'rules/wifi_security.dart';
 
 class DartAnalyzerScanner implements Scanner {
   DartAnalyzerScanner({List<DartLintRule>? rules})
@@ -25,6 +37,17 @@ class DartAnalyzerScanner implements Scanner {
               InsecureHttpRule(),
               WebViewJavaScriptRule(),
               InsecureRandomRule(),
+              SqlInjectionRule(),
+              CommandInjectionRule(),
+              PathTraversalRule(),
+              WeakCryptoRule(),
+              TrustAllCertsRule(),
+              UnsafeDeepLinkRule(),
+              InsecureStorageRule(),
+              MissingCertPinningRule(),
+              BluetoothSecurityRule(),
+              WifiSecurityRule(),
+              BackendUrlSecurityRule(),
             ];
 
   final List<DartLintRule> _rules;
@@ -61,7 +84,13 @@ class DartAnalyzerScanner implements Scanner {
       for (var i = 0; i < dartFiles.length; i++) {
         final file = dartFiles[i];
         try {
-          final source = await File(file).readAsString();
+          String source;
+          try {
+            source = await File(file).readAsString();
+          } on FormatException {
+            // Fall back to latin1 for files that aren't valid UTF-8.
+            source = await File(file).readAsString(encoding: latin1);
+          }
           final result = parseString(content: source, throwIfDiagnostics: false);
           final unit = result.unit;
           final lineInfo = LineInfo.fromSource(source);
@@ -111,7 +140,13 @@ class DartAnalyzerScanner implements Scanner {
         .listSync(root: libDir.path)
         .whereType<File>()
         .map((f) => f.path)
-        .where((path) => !path.endsWith('.g.dart') && !path.endsWith('.freezed.dart'))
+        .where((path) =>
+            !path.endsWith('.g.dart') &&
+            !path.endsWith('.freezed.dart') &&
+            !path.endsWith('.config.dart') &&
+            !path.endsWith('.gen.dart') &&
+            !path.endsWith('.gm.dart') &&
+            !path.endsWith('.mocks.dart'))
         .toList()
       ..sort();
   }

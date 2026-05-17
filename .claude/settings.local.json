@@ -16,7 +16,9 @@
       "Bash(git push *)",
       "Bash(git commit -m 'Replace Stripe key fixture with synthetic value *)",
       "Bash(git reset *)",
-      "Bash(grep -E \"\\(\\\\[E\\\\]|FAIL|Expected|Actual|test\\\\\\\\\\)\")"
+      "Bash(grep -E \"\\(\\\\[E\\\\]|FAIL|Expected|Actual|test\\\\\\\\\\)\")",
+      "Bash(ls \"C:\\\\Users\\\\xbrym\\\\.claude\\\\memory\" 2>&1 | head -30; echo \"---\"; ls \"C:\\\\Users\\\\xbrym\\\\.claude\" 2>&1 | head -20)",
+      "Bash(mkdir -p \"C:\\\\Users\\\\xbrym\\\\.claude\\\\memory\" 2>&1)"
     ]
   }
 }

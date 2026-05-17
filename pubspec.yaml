@@ -53,6 +53,8 @@ dependencies:
   flutter_svg: ^2.0.16
   webview_flutter: ^4.8.0
   vm_service: ^14.3.1
+  auto_updater: ^1.0.0
+  package_info_plus: ^8.1.0
 
 dev_dependencies:
   flutter_test:
@@ -63,9 +65,20 @@ dev_dependencies:
   json_serializable: ^6.8.0
   hive_ce_generator: ^1.8.2
   mocktail: ^1.0.4
+  msix: ^3.16.7
 
 flutter:
   uses-material-design: true
   generate: true
   assets:
     - assets/icons/
+
+msix_config:
+  display_name: Vibeyard
+  publisher_display_name: Vibeyard
+  identity_name: com.vibeyard.app
+  msix_version: 0.1.0.0
+  logo_path: assets/icons/icon.png
+  capabilities: "internetClient,privateNetworkClientServer"
+  architecture: x64
+  install_certificate: false

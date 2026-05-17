@@ -115,11 +115,13 @@ class ScaPubspecScanner implements Scanner {
   }
 
   Vulnerability _toVulnerability(OsvVulnerability v, String pkgName, String installedVersion) {
+    // If OSV returns multiple `affected` entries (multi-package advisory),
+    // pick the one that matches our package by name. Falling back to
+    // `.first` would surface the wrong fixed-version. Empty ranges is the
+    // honest answer when no match is found.
     final affected = v.affected.firstWhere(
       (a) => a.packageName == pkgName,
-      orElse: () => v.affected.isEmpty
-          ? OsvAffected(packageName: pkgName, ranges: const [])
-          : v.affected.first,
+      orElse: () => OsvAffected(packageName: pkgName, ranges: const []),
     );
     final fixed = affected.firstFixedVersion;
     final cve = v.cveId;

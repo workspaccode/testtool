@@ -24,8 +24,10 @@ void main() {
     });
 
     test('detects Stripe live key', () {
-      final stripeStr = 'sk_live_' + 'REDACTEDTESTKEY' + ('A' * 20);
-      final src = "const k = '$stripeStr';";
+      // Build literal at runtime so source file never holds a full
+      // sk_live_ value that secret-scanners would block.
+      final body = 'REDACTEDTESTKEY${'A' * 20}';
+      final src = "const k = 'sk_live_$body';";
       final p = _parse(src);
       final sink = RuleSink();
       HardcodedSecretsRule().check(p.unit, p.li, 'a.dart', src, sink);

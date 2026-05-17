@@ -146,8 +146,9 @@ class SemgrepScanner implements Scanner {
   }
 
   Severity _mapSeverity(String s) => switch (s) {
-        'ERROR' || 'CRITICAL' => Severity.high,
-        'WARNING' || 'HIGH' || 'MEDIUM' => Severity.medium,
+        'CRITICAL' => Severity.critical,
+        'ERROR' || 'HIGH' => Severity.high,
+        'WARNING' || 'MEDIUM' => Severity.medium,
         'INFO' || 'LOW' => Severity.low,
         _ => Severity.info,
       };

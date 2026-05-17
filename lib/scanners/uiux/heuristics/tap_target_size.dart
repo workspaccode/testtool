@@ -41,7 +41,15 @@ class _TapTargetVisitor extends RecursiveAstVisitor<void> {
 
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {
-    final typeName = node.constructorName.type.name2.lexeme;
+    String? typeName;
+    try {
+      typeName = node.constructorName.type.name2.lexeme;
+    } catch (_) {
+      // Some analyzer versions / prefixed type references can throw on .name2.
+      // Fall back to source-text extraction for the type-name token.
+      final src = node.constructorName.type.toSource();
+      typeName = src.split(RegExp(r'[<\s.(]')).first;
+    }
     if (typeName == 'SizedBox') {
       _checkSizedBox(node);
     } else if (typeName == 'ConstrainedBox') {
@@ -72,7 +80,12 @@ class _TapTargetVisitor extends RecursiveAstVisitor<void> {
       if (arg is NamedExpression && arg.name.label.name == 'constraints') {
         final expr = arg.expression;
         if (expr is InstanceCreationExpression) {
-          final cName = expr.constructorName.type.name2.lexeme;
+          String cName;
+          try {
+            cName = expr.constructorName.type.name2.lexeme;
+          } catch (_) {
+            cName = expr.constructorName.type.toSource().split(RegExp(r'[<\s.(]')).first;
+          }
           if (cName == 'BoxConstraints') {
             String? mw, mh;
             for (final cArg in expr.argumentList.arguments) {

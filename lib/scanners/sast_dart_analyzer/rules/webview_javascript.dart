@@ -26,42 +26,90 @@ class WebViewJavaScriptRule extends DartLintRule {
 
   @override
   void check(CompilationUnit unit, LineInfo lineInfo, String filePath, String source, RuleSink sink) {
-    unit.accept(_WebViewVisitor(this, lineInfo, filePath, source, sink));
+    // Pass 1: gather any local variable assigned `JavaScriptMode.unrestricted`.
+    final taintedVars = <String>{};
+    unit.accept(_TaintCollector(taintedVars));
+
+    // Pass 2: flag any `setJavaScriptMode(...)` whose argument is either
+    //  - the literal `JavaScriptMode.unrestricted` (or expression that contains it)
+    //  - an identifier whose name is in `taintedVars`
+    //  - anything else (low confidence — emit Severity.low for manual review)
+    unit.accept(_WebViewVisitor(this, lineInfo, filePath, source, sink, taintedVars));
+  }
+}
+
+class _TaintCollector extends RecursiveAstVisitor<void> {
+  _TaintCollector(this.tainted);
+  final Set<String> tainted;
+
+  @override
+  void visitVariableDeclaration(VariableDeclaration node) {
+    final init = node.initializer?.toSource() ?? '';
+    if (init.contains('JavaScriptMode.unrestricted') || init.contains('.unrestricted')) {
+      tainted.add(node.name.lexeme);
+    }
+    super.visitVariableDeclaration(node);
+  }
+
+  @override
+  void visitAssignmentExpression(AssignmentExpression node) {
+    final rhs = node.rightHandSide.toSource();
+    if (rhs.contains('JavaScriptMode.unrestricted') || rhs.contains('.unrestricted')) {
+      final lhs = node.leftHandSide;
+      if (lhs is SimpleIdentifier) tainted.add(lhs.name);
+    }
+    super.visitAssignmentExpression(node);
   }
 }
 
 class _WebViewVisitor extends RecursiveAstVisitor<void> {
-  _WebViewVisitor(this.rule, this.lineInfo, this.filePath, this.source, this.sink);
+  _WebViewVisitor(this.rule, this.lineInfo, this.filePath, this.source, this.sink, this.taintedVars);
   final WebViewJavaScriptRule rule;
   final LineInfo lineInfo;
   final String filePath;
   final String source;
   final RuleSink sink;
+  final Set<String> taintedVars;
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
     if (node.methodName.name == 'setJavaScriptMode') {
-      final arg = node.argumentList.arguments.firstOrNull?.toSource();
-      if (arg != null && arg.contains('unrestricted')) {
-        final start = lineInfo.locate(node.offset);
-        final end = lineInfo.locate(node.end);
-        sink.emit(RuleFinding(
-          ruleId: rule.id,
-          title: rule.title,
-          description: rule.description,
-          severity: rule.severity,
-          filePath: filePath,
-          startLine: start.line,
-          startColumn: start.column,
-          endLine: end.line,
-          endColumn: end.column,
-          snippet: lineInfo.snippet(source, node.offset, node.end),
-          remediation: rule.remediation,
-          cweId: rule.cweId,
-          references: rule.references,
-        ));
+      final arg = node.argumentList.arguments.firstOrNull;
+      if (arg != null) {
+        final argSrc = arg.toSource();
+        final direct = argSrc.contains('unrestricted');
+        final viaVar = arg is SimpleIdentifier && taintedVars.contains(arg.name);
+        if (direct || viaVar) {
+          _emit(node, rule.severity);
+        } else if (arg is SimpleIdentifier) {
+          // Unresolved local variable — can't prove safe, flag low for review.
+          // Literal property access like `JavaScriptMode.disabled` is *not*
+          // a SimpleIdentifier (it's PrefixedIdentifier) so we skip those.
+          _emit(node, Severity.low,
+              titleSuffix: ' (indirect — manual review)');
+        }
       }
     }
     super.visitMethodInvocation(node);
+  }
+
+  void _emit(MethodInvocation node, Severity sev, {String titleSuffix = ''}) {
+    final start = lineInfo.locate(node.offset);
+    final end = lineInfo.locate(node.end);
+    sink.emit(RuleFinding(
+      ruleId: rule.id,
+      title: '${rule.title}$titleSuffix',
+      description: rule.description,
+      severity: sev,
+      filePath: filePath,
+      startLine: start.line,
+      startColumn: start.column,
+      endLine: end.line,
+      endColumn: end.column,
+      snippet: lineInfo.snippet(source, node.offset, node.end),
+      remediation: rule.remediation,
+      cweId: rule.cweId,
+      references: rule.references,
+    ));
   }
 }

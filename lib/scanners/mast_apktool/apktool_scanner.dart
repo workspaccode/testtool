@@ -58,6 +58,11 @@ class ApktoolScanner implements Scanner {
         yield ScanFinding(_signatureFinding(target));
       }
 
+      for (final v in _binaryFindings(summary, target)) {
+        count++;
+        yield ScanFinding(v);
+      }
+
       yield ScanProgress(0.4, phase: 'Decoding AndroidManifest');
       final manifest = await _decoder.decode(target.absolutePath);
       if (manifest == null) {
@@ -104,6 +109,89 @@ class ApktoolScanner implements Scanner {
         errorMessage: e.toString(),
       ));
     }
+  }
+
+  List<Vulnerability> _binaryFindings(ApkSummary summary, ApkFileTarget target) {
+    final out = <Vulnerability>[];
+    final base = p.basename(target.absolutePath);
+
+    if (summary.signedWithDebugCert) {
+      out.add(Vulnerability(
+        id: 'VBY-SIG-002::${target.sha256}',
+        ruleId: 'VBY-SIG-002',
+        severity: Severity.critical,
+        category: ScanCategory.mast,
+        scannerName: _name,
+        title: 'APK signed with the Android debug certificate',
+        description:
+            'The signing cert contains "Android Debug" — this is the public debug key shipped with Android Studio. Anyone can build and sign drop-in updates that overwrite this app. Never ship a release with the debug cert.',
+        remediation: 'Generate a release keystore (keytool -genkey -v -keystore release.jks) and configure signingConfig "release" in build.gradle.',
+        cweId: 'CWE-321',
+        references: const [
+          'https://developer.android.com/studio/publish/app-signing',
+        ],
+        location: Location(filePath: '$base/META-INF/'),
+        detectedAt: DateTime.now(),
+      ));
+    }
+
+    if (summary.usesAddJavascriptInterface) {
+      out.add(Vulnerability(
+        id: 'VBY-WEB-002::${target.sha256}',
+        ruleId: 'VBY-WEB-002',
+        severity: Severity.high,
+        category: ScanCategory.mast,
+        scannerName: _name,
+        title: 'addJavascriptInterface usage detected in DEX',
+        description:
+            'addJavascriptInterface lets web JS call native Java/Kotlin objects. On API < 17 (or when not gated to a known origin) this enables RCE via a loaded web page.',
+        remediation: 'Restrict the WebView to a known origin, only add interfaces for compiled-in content, and never on user-supplied URLs.',
+        cweId: 'CWE-749',
+        references: const [
+          'https://developer.android.com/reference/android/webkit/WebView#addJavascriptInterface(java.lang.Object,%20java.lang.String)',
+        ],
+        location: Location(filePath: '$base/classes*.dex'),
+        detectedAt: DateTime.now(),
+      ));
+    }
+
+    if (summary.suspiciousStrings.isNotEmpty) {
+      out.add(Vulnerability(
+        id: 'VBY-NET-003::${target.sha256}',
+        ruleId: 'VBY-NET-003',
+        severity: Severity.medium,
+        category: ScanCategory.mast,
+        scannerName: _name,
+        title: '${summary.suspiciousStrings.length} cleartext http:// URL(s) embedded in DEX',
+        description:
+            'http:// endpoints found in compiled code:\n  ${summary.suspiciousStrings.take(10).join("\n  ")}',
+        remediation: 'Move all endpoints to https:// or pin them in network_security_config.',
+        cweId: 'CWE-319',
+        location: Location(filePath: '$base/classes*.dex'),
+        evidence: Evidence(snippet: summary.suspiciousStrings.join('\n')),
+        detectedAt: DateTime.now(),
+      ));
+    }
+
+    if (summary.assetSecretsFound.isNotEmpty) {
+      out.add(Vulnerability(
+        id: 'VBY-SEC-002::${target.sha256}',
+        ruleId: 'VBY-SEC-002',
+        severity: Severity.critical,
+        category: ScanCategory.mast,
+        scannerName: _name,
+        title: 'Hardcoded secret(s) found in bundled assets',
+        description:
+            'Secret-shaped strings detected in APK asset / config files:\n  ${summary.assetSecretsFound.join("\n  ")}',
+        remediation: 'Remove credentials from bundled assets. Rotate the leaked values. Fetch tokens from a backend at runtime instead of embedding.',
+        cweId: 'CWE-798',
+        location: Location(filePath: base),
+        evidence: Evidence(snippet: summary.assetSecretsFound.join('\n')),
+        detectedAt: DateTime.now(),
+      ));
+    }
+
+    return out;
   }
 
   Vulnerability _signatureFinding(ApkFileTarget target) => Vulnerability(

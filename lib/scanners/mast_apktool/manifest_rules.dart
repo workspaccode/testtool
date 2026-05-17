@@ -104,6 +104,89 @@ class ManifestRules {
       ));
     }
 
+    final exportedProviders = RegExp(
+            r'<provider\b[^>]*android:exported\s*=\s*"true"',
+            dotAll: true)
+        .allMatches(t)
+        .length;
+    if (exportedProviders > 0) {
+      findings.add(ManifestFinding(
+        ruleId: 'VBY-AND-006',
+        title: '$exportedProviders content provider(s) exported',
+        description:
+            'Exported ContentProviders without grantUriPermissions + readPermission/writePermission allow any installed app to query or modify your data.',
+        severity: Severity.high,
+        remediation:
+            'Set exported=false unless cross-app sharing is required. Otherwise add signature-level android:readPermission and android:writePermission.',
+        cweId: 'CWE-926',
+        references: [
+          'https://developer.android.com/guide/topics/manifest/provider-element',
+        ],
+      ));
+    }
+
+    if (RegExp(r'android:taskAffinity\s*=\s*"[^"]+"').hasMatch(t)) {
+      findings.add(const ManifestFinding(
+        ruleId: 'VBY-AND-007',
+        title: 'Custom android:taskAffinity declared',
+        description:
+            'Custom taskAffinity values enable StrandHogg-class task hijacking on Android 8 and earlier. A malicious app declaring the same affinity can intercept your activity stack.',
+        severity: Severity.medium,
+        remediation:
+            'Remove the taskAffinity attribute or set it to an empty string. Always set android:launchMode="singleTask" or "singleInstance" only when you understand the task model.',
+        references: [
+          'https://promon.co/strandhogg',
+        ],
+      ));
+    }
+
+    if (!RegExp(r'android:fullBackupContent\s*=').hasMatch(t) &&
+        !RegExp(r'android:dataExtractionRules\s*=').hasMatch(t)) {
+      findings.add(const ManifestFinding(
+        ruleId: 'VBY-AND-008',
+        title: 'No fullBackupContent / dataExtractionRules rules defined',
+        description:
+            'Without explicit backup rules, all app data (including auth tokens, cached files) ends up in Auto Backup or Google Drive backup. Personal data can leak to user-controlled cloud storage.',
+        severity: Severity.low,
+        remediation:
+            'Define res/xml/backup_rules.xml with <exclude> tags for sensitive paths and reference via android:fullBackupContent (API < 31) and android:dataExtractionRules (API 31+).',
+        references: [
+          'https://developer.android.com/guide/topics/data/autobackup',
+        ],
+      ));
+    }
+
+    if (RegExp(r'protectionLevel\s*=\s*"normal"').hasMatch(t)) {
+      findings.add(const ManifestFinding(
+        ruleId: 'VBY-AND-009',
+        title: 'Custom permission with protectionLevel="normal"',
+        description:
+            'normal-level custom permissions are auto-granted to any app at install time, making them useless as access control.',
+        severity: Severity.medium,
+        remediation:
+            'Use protectionLevel="signature" so only apps signed with the same key can hold the permission.',
+        cweId: 'CWE-732',
+      ));
+    }
+
+    final dangerousPerms = RegExp(
+      r'android\.permission\.(WRITE_EXTERNAL_STORAGE|REQUEST_INSTALL_PACKAGES|SYSTEM_ALERT_WINDOW|BIND_ACCESSIBILITY_SERVICE|RECEIVE_SMS|READ_SMS|READ_CONTACTS|RECORD_AUDIO|ACCESS_FINE_LOCATION)',
+    ).allMatches(t).map((m) => m.group(0)).whereType<String>().toSet();
+    if (dangerousPerms.isNotEmpty) {
+      findings.add(ManifestFinding(
+        ruleId: 'VBY-AND-010',
+        title: 'Sensitive permission(s) declared: ${dangerousPerms.length}',
+        description:
+            'Declared sensitive permissions: ${dangerousPerms.join(", ")}. Each needs runtime prompt and justification under Play Store policy.',
+        severity: Severity.info,
+        remediation:
+            'Verify each permission is actually needed. Use scoped storage / photo picker / SMS retriever API to drop these where possible.',
+        references: [
+          'https://developer.android.com/guide/topics/permissions/overview',
+        ],
+      ));
+    }
+
     return findings;
   }
 
