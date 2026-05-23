@@ -19,16 +19,17 @@ class OsvClient {
   final OsvCache cache;
 
   Future<List<OsvVulnerability>> queryPackage(String name, String version) async {
-    final cached = cache.get(name, version);
+    final cleanVer = _cleanVersion(version);
+    final cached = cache.get(name, cleanVer);
     if (cached != null) {
       return _parseVulns(cached);
     }
     final resp = await _retry(() => _dio.post(
           '/v1/query',
-          data: OsvQuery(name: name, version: version).toJson(),
+          data: OsvQuery(name: name, version: cleanVer).toJson(),
         ));
     final data = (resp.data as Map?)?.cast<String, dynamic>() ?? {};
-    await cache.put(name, version, data);
+    await cache.put(name, cleanVer, data);
     return _parseVulns(data);
   }
 
@@ -39,48 +40,71 @@ class OsvClient {
     final uncached = <({String name, String version})>[];
 
     for (final p in packages) {
-      final cached = cache.get(p.name, p.version);
+      final cleanVer = _cleanVersion(p.version);
+      final cached = cache.get(p.name, cleanVer);
       if (cached != null) {
-        results['${p.name}@${p.version}'] = _parseVulns(cached);
+        results['${p.name}@$cleanVer'] = _parseVulns(cached);
       } else {
-        uncached.add(p);
+        uncached.add((name: p.name, version: cleanVer));
       }
     }
 
     if (uncached.isEmpty) return results;
 
-    final body = {
-      'queries': uncached.map((p) => OsvQuery(name: p.name, version: p.version).toJson()).toList(),
-    };
-    final resp = await _retry(() => _dio.post('/v1/querybatch', data: body));
-    final batchData = (resp.data as Map?)?.cast<String, dynamic>() ?? {};
-    final batchResults = (batchData['results'] as List? ?? [])
-        .whereType<Map>()
-        .map((m) => m.cast<String, dynamic>())
+    final queries = uncached
+        .map((p) => OsvQuery(name: p.name, version: p.version).toJson())
         .toList();
+
+    final resp = await _retry(() => _dio.post('/v1/querybatch', data: {'queries': queries}));
+    final batchData = (resp.data as Map?)?.cast<String, dynamic>();
+
+    if (batchData == null || batchData.isEmpty) {
+      log.w('OSV batch returned empty response for ${uncached.length} packages');
+      return results;
+    }
+
+    final batchResults = (batchData['results'] as List?) ?? [];
+    if (batchResults.length != uncached.length) {
+      log.w('OSV batch expected ${uncached.length} results, got ${batchResults.length}');
+    }
 
     for (var i = 0; i < uncached.length && i < batchResults.length; i++) {
       final p = uncached[i];
-      final ids = ((batchResults[i]['vulns'] as List? ?? []))
-          .whereType<Map>()
-          .map((m) => (m['id'] as String?) ?? '')
-          .where((s) => s.isNotEmpty)
-          .toList();
+      final rawVulns = _extractVulnsFromResult(batchResults[i]);
+      final key = '${p.name}@${p.version}';
       final vulns = <OsvVulnerability>[];
-      for (final id in ids) {
+      final seen = <String>{};
+
+      for (final raw in rawVulns) {
         try {
-          vulns.add(await getVuln(id));
+          final v = OsvVulnerability.fromJson(raw);
+          if (seen.add(v.id)) vulns.add(v);
         } catch (e) {
-          log.w('OSV vuln fetch failed for $id: $e');
+          log.w('OSV parse failed for ${p.name}@${p.version}: $e');
         }
       }
+
       await cache.put(p.name, p.version, {
-        'vulns': vulns.map(_serializeVuln).toList(),
+        'vulns': vulns.map((v) => _serializeVuln(v)).toList(),
       });
-      results['${p.name}@${p.version}'] = vulns;
+      results[key] = vulns;
     }
 
     return results;
+  }
+
+  List<Map<String, dynamic>> _extractVulnsFromResult(dynamic result) {
+    if (result is! Map) return [];
+    final vulns = result['vulns'];
+    if (vulns is! List) return [];
+
+    final out = <Map<String, dynamic>>[];
+    for (final v in vulns) {
+      if (v is Map) {
+        out.add(v.cast<String, dynamic>());
+      }
+    }
+    return out;
   }
 
   Future<OsvVulnerability> getVuln(String id) async {
@@ -113,6 +137,10 @@ class OsvClient {
         .map((m) => OsvVulnerability.fromJson(m.cast<String, dynamic>()))
         .toList();
     return list;
+  }
+
+  String _cleanVersion(String v) {
+    return v.replaceAll(RegExp(r'^[\^~>=< ]+'), '');
   }
 
   Map<String, dynamic> _serializeVuln(OsvVulnerability v) => {

@@ -66,8 +66,7 @@ class CrossFileWidgetDuplicationRule extends DartLintRule {
           sink.emit(RuleFinding(
             ruleId: id,
             title: '$title (${occ.className})',
-            description: '$description\nIdentical widget definition found in these files:\n' +
-                otherFiles.map((f) => '  - $f').join('\n'),
+            description: '$description\nIdentical widget definition found in these files:\n${otherFiles.map((f) => '  - $f').join('\n')}',
             severity: severity,
             filePath: occ.filePath,
             startLine: start.line,

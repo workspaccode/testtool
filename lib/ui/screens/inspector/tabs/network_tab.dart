@@ -1,73 +1,71 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class NetworkTab extends StatelessWidget {
+import '../../../state/proxy_providers.dart';
+import '../../../../services/proxy/proxy_service.dart';
+import '../../../../services/proxy/traffic_record.dart';
+import 'network/network_control_bar.dart';
+import 'network/traffic_list.dart';
+import 'network/traffic_detail.dart';
+
+class NetworkTab extends ConsumerStatefulWidget {
   const NetworkTab({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+  ConsumerState<NetworkTab> createState() => _NetworkTabState();
+}
 
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.network_check, size: 64, color: cs.outline),
-          const SizedBox(height: 16),
-          Text(
-            'Network Inspector',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Capture and inspect HTTP/HTTPS traffic from the target app.',
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(16),
-            margin: const EdgeInsets.symmetric(horizontal: 32),
-            decoration: BoxDecoration(
-              color: cs.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              children: [
-                _step(context, '1', 'Start mitmproxy sidecar'),
-                const SizedBox(height: 8),
-                _step(context, '2', 'Configure device/proxy settings'),
-                const SizedBox(height: 8),
-                _step(context, '3', 'Capture and analyze traffic'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          OutlinedButton.icon(
-            onPressed: null,
-            icon: const Icon(Icons.construction),
-            label: const Text('Coming in a future release'),
-          ),
-        ],
-      ),
+class _NetworkTabState extends ConsumerState<NetworkTab> {
+  TrafficRecord? _selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final proxyActive = ref.watch(proxyActiveProvider);
+    final proxyState = ref.watch(proxyStateProvider);
+    final recordsAsync = ref.watch(proxyRecordsProvider);
+
+    final records = recordsAsync.valueOrNull ?? [];
+
+    return Column(
+      children: [
+        NetworkControlBar(
+          isActive: proxyActive,
+          state: proxyState.valueOrNull ?? ProxyState.stopped,
+          onToggle: _onToggleProxy,
+          onClear: () {
+            ref.read(proxyServiceProvider).clear();
+            setState(() => _selected = null);
+          },
+          recordCount: records.length,
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: _selected == null
+              ? TrafficList(
+                  records: records,
+                  onSelect: (r) => setState(() => _selected = r),
+                )
+              : TrafficDetail(
+                  record: _selected!,
+                  onBack: () => setState(() => _selected = null),
+                ),
+        ),
+      ],
     );
   }
 
-  Widget _step(BuildContext context, String num, String label) {
-    return Row(
-      children: [
-        Container(
-          width: 28,
-          height: 28,
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
-            shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: Text(num, style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Text(label),
-      ],
-    );
+  Future<void> _onToggleProxy(bool enable) async {
+    final svc = ref.read(proxyServiceProvider);
+    final config = ref.read(systemProxyConfigProvider);
+    final port = ref.read(proxyPortProvider);
+
+    if (enable) {
+      await svc.start(port: port);
+      await config.enable('127.0.0.1', port);
+    } else {
+      await config.disable();
+      await svc.stop();
+    }
+    ref.read(proxyActiveProvider.notifier).state = enable;
   }
 }
