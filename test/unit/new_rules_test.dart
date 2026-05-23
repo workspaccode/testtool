@@ -1,12 +1,12 @@
-import 'package:analyzer/dart/analysis/utilities.dart';
+﻿import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rule_base.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/backend_url_security.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/bluetooth_security.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/insecure_storage.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/missing_cert_pinning.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/wifi_security.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rule_base.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/backend_url_security.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/bluetooth_security.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/insecure_storage.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/missing_cert_pinning.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/wifi_security.dart';
 
 ({CompilationUnit unit, LineInfo li, String src}) _parse(String src) {
   final r = parseString(content: src, throwIfDiagnostics: false);
@@ -51,7 +51,7 @@ void f() {
 import 'package:dio_certificate_pinning/dio_certificate_pinning.dart';
 void f() {
   final c = Dio();
-  c.interceptors.add(CertificatePinningInterceptor(allowedSHAFingerprints: ['…']));
+  c.interceptors.add(CertificatePinningInterceptor(allowedSHAFingerprints: ['â€¦']));
 }
 ''';
       final p = _parse(src);
@@ -98,7 +98,7 @@ void f(BluetoothDevice d) async {
       expect(sink.findings.length, 1);
     });
 
-    test('flags Socket.connect → suggest SecureSocket', () {
+    test('flags Socket.connect â†’ suggest SecureSocket', () {
       const src = "void f() { Socket.connect('host', 80); }";
       final p = _parse(src);
       final sink = RuleSink();

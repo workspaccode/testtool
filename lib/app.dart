@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -24,18 +24,18 @@ final _router = GoRouter(
 final localeProvider = StateProvider<Locale>((ref) => const Locale('en'));
 final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.dark);
 
-class VibeyardApp extends ConsumerWidget {
-  const VibeyardApp({super.key});
+class SecureappsApp extends ConsumerWidget {
+  const SecureappsApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = ref.watch(localeProvider);
     final themeMode = ref.watch(themeModeProvider);
     return MaterialApp.router(
-      title: 'Vibeyard',
+      title: 'Secureapps',
       debugShowCheckedModeBanner: false,
-      theme: VibeyardTheme.light(),
-      darkTheme: VibeyardTheme.dark(),
+      theme: SecureappsTheme.light(),
+      darkTheme: SecureappsTheme.dark(),
       themeMode: themeMode,
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -49,3 +49,4 @@ class VibeyardApp extends ConsumerWidget {
     );
   }
 }
+

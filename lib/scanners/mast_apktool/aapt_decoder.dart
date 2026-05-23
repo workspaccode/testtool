@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
@@ -38,7 +38,7 @@ class AaptDecoder {
       if (res.ok) return DecodedManifest(xml: res.stdout, usedTool: 'aapt');
     }
     if (await _runner.isAvailable('apktool')) {
-      final tmp = await Directory.systemTemp.createTemp('vibeyard_apk_');
+      final tmp = await Directory.systemTemp.createTemp('secureapps_apk_');
       try {
         final outDir = p.join(tmp.path, 'out');
         final res = await _runner.run(
@@ -60,3 +60,4 @@ class AaptDecoder {
     return null;
   }
 }
+

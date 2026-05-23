@@ -7,10 +7,10 @@ class HtmlExporter {
     buf.writeln('<!doctype html>');
     buf.writeln('<html lang="en"><head>');
     buf.writeln('<meta charset="utf-8">');
-    buf.writeln('<title>Vibeyard report ${_e(r.runId)}</title>');
-    buf.writeln(_css);
+    buf.writeln('<title>Secureapps report ${_e(r.runId)}</title>');
+    buf.writeln('<meta charset="UTF-8">');
     buf.writeln('</head><body>');
-    buf.writeln('<header><h1>Vibeyard report</h1>');
+    buf.writeln('<header><h1>Secureapps report</h1>');
     buf.writeln('<p class="meta">Run <code>${_e(r.runId)}</code> · ${_e(r.startedAt.toIso8601String())} → ${_e(r.finishedAt.toIso8601String())} · ${r.findings.length} findings</p>');
     buf.writeln('</header>');
 

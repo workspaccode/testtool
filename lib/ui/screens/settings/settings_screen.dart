@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -168,7 +168,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ListTile(
             leading: const Icon(Icons.translate),
             title: const Text('Language'),
-            subtitle: Text(locale.languageCode == 'ar' ? 'العربية' : 'English'),
+            subtitle: Text(locale.languageCode == 'ar' ? 'Ø§Ù„Ø¹Ø±Ø¨ÙŠØ©' : 'English'),
             trailing: SegmentedButton<String>(
               segments: const [
                 ButtonSegment(value: 'en', label: Text('EN')),
@@ -202,7 +202,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: const Text('API Key'),
             subtitle: Text(
               mobsfKey != null && mobsfKey.isNotEmpty
-                  ? '••••${mobsfKey.length > 4 ? mobsfKey.substring(mobsfKey.length - 4) : mobsfKey}'
+                  ? 'â€¢â€¢â€¢â€¢${mobsfKey.length > 4 ? mobsfKey.substring(mobsfKey.length - 4) : mobsfKey}'
                   : 'Not set. Define VIBEYARD_MOBSF_KEY env var, or scanner will try to read it from the running mobsf container.',
             ),
           ),
@@ -216,7 +216,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ListTile(
             leading: const Icon(Icons.cached),
             title: const Text('OSV.dev cache'),
-            subtitle: Text('$_cacheEntries entries · 24h TTL'),
+            subtitle: Text('$_cacheEntries entries Â· 24h TTL'),
             trailing: TextButton.icon(
               icon: const Icon(Icons.delete_outline),
               label: const Text('Clear'),
@@ -240,8 +240,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           _section(context, 'About'),
           ListTile(
             leading: const Icon(Icons.info_outline),
-            title: const Text('Vibeyard'),
-            subtitle: const Text('v0.1.0 · Local-first Flutter vulnerability scanner'),
+            title: const Text('Secureapps'),
+            subtitle: const Text('v0.1.0 Â· Local-first Flutter vulnerability scanner'),
           ),
         ],
       ),
@@ -262,7 +262,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       leading: Icon(ok ? Icons.check_circle : Icons.cancel,
           color: ok ? Colors.green : Colors.redAccent),
       title: Text(c.label),
-      subtitle: Text(ok ? 'Found on PATH' : 'Missing — install: ${c.install}'),
+      subtitle: Text(ok ? 'Found on PATH' : 'Missing â€” install: ${c.install}'),
       trailing: ok
           ? null
           : IconButton(
@@ -274,3 +274,4 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 }
+

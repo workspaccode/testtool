@@ -1,5 +1,5 @@
 name: vulnerable_app
-description: "Deliberately vulnerable fixture for vibeyard SCA tests."
+description: "Deliberately vulnerable fixture for secureapps SCA tests."
 publish_to: 'none'
 version: 0.0.1
 

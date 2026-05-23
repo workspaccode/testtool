@@ -1,5 +1,5 @@
-name: vibeyard
-description: "Local-first vulnerability scanner for Flutter projects."
+name: secureapps
+description: "AI-powered security scanner and development assistant."
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -80,7 +80,7 @@ flutter:
 msix_config:
   display_name: Vibeyard
   publisher_display_name: Vibeyard
-  identity_name: com.vibeyard.app
+  identity_name: com.secureapps.app
   msix_version: 0.1.0.0
   logo_path: assets/icons/icon.png
   capabilities: "internetClient,privateNetworkClientServer"

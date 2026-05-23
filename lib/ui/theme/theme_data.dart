@@ -1,7 +1,7 @@
-import 'package:flex_color_scheme/flex_color_scheme.dart';
+﻿import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/material.dart';
 
-class VibeyardTheme {
+class SecureappsTheme {
   static ThemeData light() => FlexThemeData.light(
         scheme: FlexScheme.deepPurple,
         useMaterial3: true,
@@ -22,3 +22,4 @@ class VibeyardTheme {
         visualDensity: VisualDensity.standard,
       );
 }
+

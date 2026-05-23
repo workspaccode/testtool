@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
@@ -13,7 +13,7 @@ Future<void> setupWindow() async {
     backgroundColor: Colors.transparent,
     skipTaskbar: false,
     titleBarStyle: TitleBarStyle.normal,
-    title: 'Vibeyard',
+    title: 'Secureapps',
   );
   await windowManager.waitUntilReadyToShow(opts, () async {
     await windowManager.show();
@@ -22,3 +22,4 @@ Future<void> setupWindow() async {
 }
 
 bool _isDesktop() => Platform.isWindows || Platform.isMacOS || Platform.isLinux;
+

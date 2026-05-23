@@ -1,6 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:vibeyard/data/osv/osv_models.dart';
-import 'package:vibeyard/domain/models/severity.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:secureapps/data/osv/osv_models.dart';
+import 'package:secureapps/domain/models/severity.dart';
 
 void main() {
   group('OsvVulnerability', () {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
@@ -11,5 +11,6 @@ Future<void> main() async {
   await initLogging();
   await setupWindow();
   await configureDependencies();
-  runApp(const ProviderScope(child: VibeyardApp()));
+  runApp(const ProviderScope(child: SecureappsApp()));
 }
+

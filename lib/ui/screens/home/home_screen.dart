@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:desktop_drop/desktop_drop.dart';
@@ -61,7 +61,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       packageName: pick.packageName,
     );
     setState(() {
-      _lastPath = '${pick.serial} · ${pick.packageName}';
+      _lastPath = '${pick.serial} Â· ${pick.packageName}';
       _error = null;
     });
     ref.read(activeTargetProvider.notifier).state = target;
@@ -89,12 +89,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       final lock = File(p.join(path, 'pubspec.lock'));
       final spec = File(p.join(path, 'pubspec.yaml'));
       if (!await spec.exists()) {
-        setState(() => _error = 'Not a Flutter/Dart project — pubspec.yaml missing');
+        setState(() => _error = 'Not a Flutter/Dart project â€” pubspec.yaml missing');
         return;
       }
       if (!await lock.exists()) {
         setState(() => _error =
-            'pubspec.lock missing — run `flutter pub get` in the project first');
+            'pubspec.lock missing â€” run `flutter pub get` in the project first');
         return;
       }
       final target = SourceDirTarget(
@@ -176,7 +176,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         title: 'Flutter Project Folder',
         subtitle: 'Source code scan (SCA + SAST + UI/UX)',
         description:
-            'Select the root folder of a Flutter app — the same directory that contains pubspec.yaml and pubspec.lock. '
+            'Select the root folder of a Flutter app â€” the same directory that contains pubspec.yaml and pubspec.lock. '
             'The scanner will analyze dependencies (SCA), source code patterns (SAST), and layout/accessibility heuristics (UI/UX). '
             '\n\nMake sure you ran flutter pub get before scanning.',
         badges: ['pubspec.yaml', 'pubspec.lock', 'lib/', '.dart files'],
@@ -185,7 +185,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         icon: Icons.android,
         color: Colors.green,
         title: 'APK / AAB / IPA File',
-        subtitle: 'Binary scan (MAST — MobSF + APK metadata)',
+        subtitle: 'Binary scan (MAST â€” MobSF + APK metadata)',
         description:
             'Select a compiled Android APK, Android App Bundle (AAB), or iOS IPA file. '
             'The scanner will inspect the binary for manifest misconfigurations, signature issues, and run a full MobSF static analysis. '
@@ -218,7 +218,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Vibeyard'),
+        title: const Text('Secureapps'),
         actions: [
           IconButton(
             tooltip: 'Toggle locale',
@@ -246,7 +246,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.all(VibeyardTokens.spaceLg),
+        padding: const EdgeInsets.all(SecureappsTokens.spaceLg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -254,20 +254,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               l10n.homeTitle,
               style: Theme.of(context).textTheme.headlineMedium,
             ),
-            const SizedBox(height: VibeyardTokens.spaceSm),
+            const SizedBox(height: SecureappsTokens.spaceSm),
             Text(
               l10n.homeSubtitle,
               style: Theme.of(context).textTheme.bodyLarge,
             ),
-            const SizedBox(height: VibeyardTokens.spaceLg),
+            const SizedBox(height: SecureappsTokens.spaceLg),
             Expanded(
               child: Column(
                 children: [
                   Expanded(
                     child: GridView.count(
                       crossAxisCount: 2,
-                      mainAxisSpacing: VibeyardTokens.spaceMd,
-                      crossAxisSpacing: VibeyardTokens.spaceMd,
+                      mainAxisSpacing: SecureappsTokens.spaceMd,
+                      crossAxisSpacing: SecureappsTokens.spaceMd,
                       childAspectRatio: 1.3,
                       children: options.map((opt) {
                         final isPrimary = opt.icon == Icons.folder_outlined || opt.icon == Icons.android;
@@ -283,15 +283,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               _showTargetInfo(context, opt);
                             }
                           },
-                          borderRadius: BorderRadius.circular(VibeyardTokens.radiusLg),
+                          borderRadius: BorderRadius.circular(SecureappsTokens.radiusLg),
                           child: Container(
-                            padding: const EdgeInsets.all(VibeyardTokens.spaceMd),
+                            padding: const EdgeInsets.all(SecureappsTokens.spaceMd),
                             decoration: BoxDecoration(
                               border: Border.all(
                                 color: opt.color.withValues(alpha: 0.3),
                                 width: 1,
                               ),
-                              borderRadius: BorderRadius.circular(VibeyardTokens.radiusLg),
+                              borderRadius: BorderRadius.circular(SecureappsTokens.radiusLg),
                               color: opt.color.withValues(alpha: 0.06),
                             ),
                             child: Column(
@@ -300,7 +300,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 Row(
                                   children: [
                                     Icon(opt.icon, color: opt.color, size: 32),
-                                    const SizedBox(width: VibeyardTokens.spaceSm),
+                                    const SizedBox(width: SecureappsTokens.spaceSm),
                                     Expanded(
                                       child: Text(
                                         opt.title,
@@ -315,7 +315,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       Icon(Icons.info_outline, size: 18, color: cs.onSurfaceVariant),
                                   ],
                                 ),
-                                const SizedBox(height: VibeyardTokens.spaceSm),
+                                const SizedBox(height: SecureappsTokens.spaceSm),
                                 Text(
                                   opt.subtitle,
                                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -349,7 +349,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       }).toList(),
                     ),
                   ),
-                  const SizedBox(height: VibeyardTokens.spaceMd),
+                  const SizedBox(height: SecureappsTokens.spaceMd),
                   DropTarget(
                     onDragEntered: (_) => setState(() => _dragOver = true),
                     onDragExited: (_) => setState(() => _dragOver = false),
@@ -369,7 +369,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               : cs.outlineVariant,
                           width: _dragOver ? 2 : 1,
                         ),
-                        borderRadius: BorderRadius.circular(VibeyardTokens.radiusMd),
+                        borderRadius: BorderRadius.circular(SecureappsTokens.radiusMd),
                         color: _dragOver
                             ? cs.primaryContainer.withValues(alpha: 0.2)
                             : cs.surfaceContainerHighest.withValues(alpha: 0.3),
@@ -383,7 +383,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               size: 32,
                               color: cs.primary,
                             ),
-                            const SizedBox(width: VibeyardTokens.spaceSm),
+                            const SizedBox(width: SecureappsTokens.spaceSm),
                             Text(
                               _dragOver ? 'Drop to scan' : l10n.dropZoneHint,
                               style: Theme.of(context).textTheme.bodyMedium,
@@ -394,18 +394,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                   if (_lastPath != null) ...[
-                    const SizedBox(height: VibeyardTokens.spaceSm),
+                    const SizedBox(height: SecureappsTokens.spaceSm),
                     Container(
-                      padding: const EdgeInsets.all(VibeyardTokens.spaceSm),
+                      padding: const EdgeInsets.all(SecureappsTokens.spaceSm),
                       decoration: BoxDecoration(
                         color: cs.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(VibeyardTokens.radiusSm),
+                        borderRadius: BorderRadius.circular(SecureappsTokens.radiusSm),
                       ),
                       child: SelectableText(_lastPath!, style: const TextStyle(fontSize: 12)),
                     ),
                   ],
                   if (_error != null) ...[
-                    const SizedBox(height: VibeyardTokens.spaceSm),
+                    const SizedBox(height: SecureappsTokens.spaceSm),
                     Text(
                       _error!,
                       style: TextStyle(color: cs.error),
@@ -420,3 +420,4 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 }
+

@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -136,14 +136,14 @@ class AdbClient {
         info[prop] = result.stdout.trim();
       }
     }
-    return '${info['ro.product.brand'] ?? '?'} ${info['ro.product.model'] ?? '?'} · Android ${info['ro.build.version.release'] ?? '?'} (API ${info['ro.build.version.sdk'] ?? '?'})';
+    return '${info['ro.product.brand'] ?? '?'} ${info['ro.product.model'] ?? '?'} Â· Android ${info['ro.build.version.release'] ?? '?'} (API ${info['ro.build.version.sdk'] ?? '?'})';
   }
 
   Future<String> _getTempDir() async {
     final temp = await getTemporaryDirectory();
-    final vibeyardTemp = Directory(p.join(temp.path, 'vibeyard', 'adb_pull'));
-    await vibeyardTemp.create(recursive: true);
-    return vibeyardTemp.path;
+    final tempDir = Directory(p.join(temp.path, 'secureapps', 'adb_pull'));
+    await tempDir.create(recursive: true);
+    return tempDir.path;
   }
 }
 
@@ -153,3 +153,4 @@ class AdbException implements Exception {
   @override
   String toString() => 'AdbException: $message';
 }
+

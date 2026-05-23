@@ -1,16 +1,16 @@
-import 'package:analyzer/dart/analysis/utilities.dart';
+﻿import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rule_base.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/bloc_emit.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/bloc_close.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/bloc_builder_missing_bloc.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/bloc_empty_listener.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/bloc_consumer_guard.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/prefer_consumer_widget.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/prefer_context_select.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/cross_file_widget_duplication.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/prefer_listview_separated.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rule_base.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/bloc_emit.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/bloc_close.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/bloc_builder_missing_bloc.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/bloc_empty_listener.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/bloc_consumer_guard.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/prefer_consumer_widget.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/prefer_context_select.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/cross_file_widget_duplication.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/prefer_listview_separated.dart';
 
 ({CompilationUnit unit, LineInfo li, String src}) _parse(String src) {
   final r = parseString(content: src, throwIfDiagnostics: false);

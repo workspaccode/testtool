@@ -1,4 +1,4 @@
-import '../../domain/models/scan_result.dart';
+﻿import '../../domain/models/scan_result.dart';
 import '../../domain/models/severity.dart';
 import '../../domain/models/vulnerability.dart';
 
@@ -20,7 +20,7 @@ class SarifExporter {
         'tool': {
           'driver': {
             'name': scannerName,
-            'informationUri': 'https://github.com/vibeyard/vibeyard',
+            'informationUri': 'https://github.com/secureapps/secureapps',
             'rules': rules.values
                 .map((f) => {
                       'id': f.ruleId,
@@ -85,3 +85,4 @@ class SarifExporter {
         Severity.low || Severity.info => 'note',
       };
 }
+

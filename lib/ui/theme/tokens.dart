@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
-class VibeyardTokens {
+class SecureappsTokens {
   static const seed = Color(0xFF6750A4);
 
   static const critical = Color(0xFFB00020);
@@ -19,3 +19,4 @@ class VibeyardTokens {
   static const spaceLg = 24.0;
   static const spaceXl = 32.0;
 }
+

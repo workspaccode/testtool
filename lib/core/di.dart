@@ -4,6 +4,7 @@ import 'package:hive_ce_flutter/adapters.dart';
 import '../data/adb/adb_client.dart';
 import '../data/osv/osv_cache.dart';
 import '../data/osv/osv_client.dart';
+import '../services/ai/ai_service.dart';
 import '../orchestrator/progress_bus.dart';
 import '../orchestrator/scan_orchestrator.dart';
 import '../scanners/base/subprocess_runner.dart';
@@ -30,6 +31,9 @@ Future<void> configureDependencies() async {
 
   final osv = OsvClient(cache: cache);
   getIt.registerSingleton<OsvClient>(osv);
+
+  final ai = await AiService.init();
+  getIt.registerSingleton<AiService>(ai);
 
   final runner = SubprocessRunner();
   getIt.registerSingleton<SubprocessRunner>(runner);

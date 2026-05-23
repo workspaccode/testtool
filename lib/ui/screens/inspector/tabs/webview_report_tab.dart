@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,7 +31,7 @@ class _WebviewReportTabState extends ConsumerState<WebviewReportTab> {
     try {
       final html = HtmlExporter.export(result);
       final tempDir = await getTemporaryDirectory();
-      final reportFile = File(p.join(tempDir.path, 'vibeyard_report_${result.runId}.html'));
+      final reportFile = File(p.join(tempDir.path, 'secureapps_report_${result.runId}.html'));
       await reportFile.writeAsString(html);
 
       final ctrl = WebViewController()
@@ -119,3 +119,4 @@ class _WebviewReportTabState extends ConsumerState<WebviewReportTab> {
     return WebViewWidget(controller: _controller!);
   }
 }
+

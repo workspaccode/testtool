@@ -1,5 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:vibeyard/scanners/sca_pubspec/pubspec_lock_parser.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:secureapps/scanners/sca_pubspec/pubspec_lock_parser.dart';
 
 void main() {
   group('PubspecLockParser', () {

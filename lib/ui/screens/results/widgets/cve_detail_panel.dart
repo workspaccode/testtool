@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../domain/models/vulnerability.dart';
+import '../../../state/ai_providers.dart';
 import 'severity_chip.dart';
 
-class CveDetailPanel extends StatelessWidget {
+class CveDetailPanel extends ConsumerWidget {
   const CveDetailPanel({super.key, required this.finding});
   final Vulnerability finding;
 
@@ -56,7 +58,7 @@ class CveDetailPanel extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       color: scheme.surface,
@@ -84,6 +86,20 @@ class CveDetailPanel extends StatelessWidget {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text('Finding copied to clipboard'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                ),
+                IconButton(
+                  tooltip: 'Ask AI about this finding',
+                  icon: const Icon(Icons.auto_awesome, size: 18),
+                  onPressed: () {
+                    final text = _formatForCopy();
+                    ref.read(errorContextProvider.notifier).state = 'Analyze this finding:\n$text';
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Finding sent to AI — open AI tab'),
                         duration: Duration(seconds: 2),
                       ),
                     );

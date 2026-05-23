@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -76,7 +76,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/'),
         ),
-        title: Text('Results · ${result.findings.length} findings · ${tagCounts.length} categories'),
+        title: Text('Results Â· ${result.findings.length} findings Â· ${tagCounts.length} categories'),
         actions: [
           IconButton(
             tooltip: _groupByTag ? 'Flat list' : 'Group by category',
@@ -233,7 +233,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
     final ext = format == 'sarif' ? 'sarif' : format;
     final path = await FilePicker.platform.saveFile(
       dialogTitle: 'Save $format report',
-      fileName: 'vibeyard-report-${result.runId}.$ext',
+      fileName: 'secureapps-report-${result.runId}.$ext',
       type: FileType.custom,
       allowedExtensions: [ext],
     );
@@ -312,3 +312,4 @@ class _GroupedList extends StatelessWidget {
     );
   }
 }
+

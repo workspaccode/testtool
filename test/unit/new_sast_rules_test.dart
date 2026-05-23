@@ -1,12 +1,12 @@
-import 'package:analyzer/dart/analysis/utilities.dart';
+﻿import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rule_base.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/command_injection.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/path_traversal.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/sql_injection.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/trust_all_certs.dart';
-import 'package:vibeyard/scanners/sast_dart_analyzer/rules/weak_crypto.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rule_base.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/command_injection.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/path_traversal.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/sql_injection.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/trust_all_certs.dart';
+import 'package:secureapps/scanners/sast_dart_analyzer/rules/weak_crypto.dart';
 
 ({CompilationUnit unit, LineInfo li, String src}) _parse(String src) {
   final r = parseString(content: src, throwIfDiagnostics: false);
