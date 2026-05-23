@@ -55,6 +55,8 @@ abstract class DartLintRule {
     String source,
     RuleSink sink,
   );
+
+  void finalize(RuleSink sink) {}
 }
 
 class LineInfo {

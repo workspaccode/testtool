@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../../domain/models/finding_tag.dart';
 import '../../../../domain/models/vulnerability.dart';
 import 'severity_chip.dart';
+import 'tag_pill.dart';
 
 class FindingTile extends StatelessWidget {
   const FindingTile({
@@ -50,9 +52,11 @@ class FindingTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Wrap(
-                    spacing: 8,
-                    runSpacing: 2,
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
+                      TagPill(tag: FindingTag.fromVulnerability(finding), compact: true),
                       _meta(context, finding.ruleId, Icons.tag),
                       if (finding.affectedPackage != null)
                         _meta(
@@ -60,7 +64,12 @@ class FindingTile extends StatelessWidget {
                           '${finding.affectedPackage}@${finding.affectedVersion ?? "?"}',
                           Icons.inventory_2_outlined,
                         ),
-                      _meta(context, finding.category.name.toUpperCase(), Icons.category_outlined),
+                      if (finding.location != null)
+                        _meta(
+                          context,
+                          '${finding.location!.filePath}:${finding.location!.startLine ?? "?"}',
+                          Icons.code,
+                        ),
                     ],
                   ),
                 ],

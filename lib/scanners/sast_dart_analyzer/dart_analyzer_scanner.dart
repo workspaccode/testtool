@@ -21,13 +21,25 @@ import 'rules/insecure_http.dart';
 import 'rules/insecure_random.dart';
 import 'rules/insecure_storage.dart';
 import 'rules/missing_cert_pinning.dart';
+import 'rules/missing_const.dart';
 import 'rules/path_traversal.dart';
 import 'rules/sql_injection.dart';
+import 'rules/state_management_misuse.dart';
 import 'rules/trust_all_certs.dart';
 import 'rules/unsafe_deeplink.dart';
 import 'rules/weak_crypto.dart';
 import 'rules/webview_javascript.dart';
+import 'rules/widget_duplication.dart';
 import 'rules/wifi_security.dart';
+import 'rules/bloc_emit.dart';
+import 'rules/bloc_close.dart';
+import 'rules/bloc_builder_missing_bloc.dart';
+import 'rules/bloc_empty_listener.dart';
+import 'rules/bloc_consumer_guard.dart';
+import 'rules/prefer_consumer_widget.dart';
+import 'rules/prefer_context_select.dart';
+import 'rules/cross_file_widget_duplication.dart';
+import 'rules/prefer_listview_separated.dart';
 
 class DartAnalyzerScanner implements Scanner {
   DartAnalyzerScanner({List<DartLintRule>? rules})
@@ -48,6 +60,18 @@ class DartAnalyzerScanner implements Scanner {
               BluetoothSecurityRule(),
               WifiSecurityRule(),
               BackendUrlSecurityRule(),
+              MissingConstRule(),
+              WidgetDuplicationRule(),
+              StateManagementMisuseRule(),
+              BlocEmitRule(),
+              BlocCloseRule(),
+              BlocBuilderMissingBlocRule(),
+              BlocEmptyListenerRule(),
+              BlocConsumerGuardRule(),
+              PreferConsumerWidgetRule(),
+              PreferContextSelectRule(),
+              CrossFileWidgetDuplicationRule(),
+              PreferListViewSeparatedRule(),
             ];
 
   final List<DartLintRule> _rules;
@@ -113,6 +137,20 @@ class DartAnalyzerScanner implements Scanner {
           yield ScanProgress(0.05 + 0.95 * ((i + 1) / dartFiles.length),
               phase: 'Analyzed ${p.basename(file)}');
         }
+      }
+
+      // After processing all files, run finalization checks for cross-file rules
+      final globalSink = RuleSink();
+      for (final rule in _rules) {
+        try {
+          rule.finalize(globalSink);
+        } catch (e) {
+          yield ScanLog('Rule ${rule.id} finalize failed: $e', level: LogLevel.warn);
+        }
+      }
+      for (final f in globalSink.findings) {
+        count++;
+        yield ScanFinding(_toVulnerability(f, root));
       }
 
       yield ScanCompleted(ScannerOutcome(

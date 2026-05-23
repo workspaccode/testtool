@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../state/scan_providers.dart';
+import 'tabs/category_tab.dart';
 import 'tabs/dependency_graph_tab.dart';
 import 'tabs/network_tab.dart';
 import 'tabs/overview_tab.dart';
@@ -22,7 +23,7 @@ class _InspectorScreenState extends ConsumerState<InspectorScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 5, vsync: this);
+    _tabController = TabController(length: 6, vsync: this);
   }
 
   @override
@@ -42,6 +43,7 @@ class _InspectorScreenState extends ConsumerState<InspectorScreen>
           controller: _tabController,
           tabs: const [
             Tab(icon: Icon(Icons.dashboard_outlined), text: 'Overview'),
+            Tab(icon: Icon(Icons.category_outlined), text: 'By Category'),
             Tab(icon: Icon(Icons.account_tree_outlined), text: 'Dependencies'),
             Tab(icon: Icon(Icons.widgets_outlined), text: 'Widget Tree'),
             Tab(icon: Icon(Icons.html_outlined), text: 'HTML Report'),
@@ -53,6 +55,7 @@ class _InspectorScreenState extends ConsumerState<InspectorScreen>
         controller: _tabController,
         children: [
           OverviewTab(result: result),
+          CategoryTab(result: result),
           const DependencyGraphTab(),
           const WidgetTreeTab(),
           const WebviewReportTab(),
