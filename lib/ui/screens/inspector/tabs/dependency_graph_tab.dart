@@ -16,7 +16,7 @@ class DependencyGraphTab extends ConsumerWidget {
     }
 
     final scaFindings = result.findings.where((f) => f.category == ScanCategory.sca).toList();
-    final nonScaFindings = result.findings.where((f) => f.category != ScanCategory.sca).toList();
+    final hostFindings = result.findings.where((f) => f.category == ScanCategory.host).toList();
 
     final packages = <String, List<Vulnerability>>{};
     for (final f in scaFindings) {
@@ -24,33 +24,51 @@ class DependencyGraphTab extends ConsumerWidget {
       packages.putIfAbsent(pkg, () => []).add(f);
     }
 
-    if (packages.isEmpty && nonScaFindings.isEmpty) {
-      return const Center(child: Text('No dependency vulnerabilities found.'));
-    }
-
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (packages.isNotEmpty) ...[
-            Text('Dependency Tree — ${packages.length} packages with issues',
-                style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 12),
+          Text('Dependency Tree — ${packages.length} package${packages.length != 1 ? "s" : ""} with issues',
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 12),
+          if (packages.isEmpty)
+            _emptyState(Icons.check_circle_outline, 'All dependencies up to date — no CVEs found', Theme.of(context))
+          else
             ...packages.entries.map((e) => _PackageNode(
                   packageName: e.key,
                   vulnerabilities: e.value,
                   version: e.value.first.affectedVersion,
                   fixedVersion: e.value.first.fixedVersion,
                 )),
-          ],
-          if (nonScaFindings.isNotEmpty) ...[
-            const SizedBox(height: 24),
-            Text('Non-SCA Findings — ${nonScaFindings.length} issues',
-                style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 12),
-            ...nonScaFindings.map((f) => _NonScaFindingCard(finding: f)),
-          ],
+          const SizedBox(height: 24),
+          Text('Host Machine Audit — ${hostFindings.length} issue${hostFindings.length != 1 ? "s" : ""}',
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 12),
+          if (hostFindings.isEmpty)
+            _emptyState(Icons.computer, 'Host environment looks good', Theme.of(context))
+          else
+            ...hostFindings.map((f) => _HostFindingCard(finding: f)),
+        ],
+      ),
+    );
+  }
+
+  Widget _emptyState(IconData icon, String message, ThemeData theme) {
+    final cs = theme.colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 28, color: Colors.green.shade600),
+          const SizedBox(height: 8),
+          Text(message,
+              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
         ],
       ),
     );
@@ -210,14 +228,15 @@ class _CveRow extends StatelessWidget {
   }
 }
 
-class _NonScaFindingCard extends StatelessWidget {
-  const _NonScaFindingCard({required this.finding});
+class _HostFindingCard extends StatelessWidget {
+  const _HostFindingCard({required this.finding});
   final Vulnerability finding;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final sevColor = Color(finding.severity.colorValue);
+    final icon = _iconForRule(finding.ruleId);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -229,30 +248,50 @@ class _NonScaFindingCard extends StatelessWidget {
           border: Border(left: BorderSide(color: sevColor, width: 3)),
         ),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: sevColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                finding.category.name.toUpperCase(),
-                style: TextStyle(fontSize: 10, color: sevColor, fontWeight: FontWeight.bold),
-              ),
-            ),
-            const SizedBox(width: 8),
+            Icon(icon, size: 20, color: sevColor),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(finding.ruleId, style: TextStyle(fontWeight: FontWeight.bold, color: sevColor, fontSize: 13)),
-                  Text(finding.title, style: Theme.of(context).textTheme.bodySmall),
-                  if (finding.location != null)
-                    Text(
-                      '${finding.location!.filePath}${finding.location!.startLine != null ? ":${finding.location!.startLine}" : ""}',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(fontFamily: 'monospace', fontSize: 11),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: sevColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          finding.ruleId,
+                          style: TextStyle(fontSize: 10, color: sevColor, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(finding.severity.name.toUpperCase(),
+                          style: TextStyle(fontSize: 10, color: sevColor)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(finding.title,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(finding.description, style: Theme.of(context).textTheme.bodySmall),
+                  if (finding.remediation != null) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(Icons.auto_fix_high, size: 14, color: Colors.green.shade700),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(finding.remediation!,
+                              style: TextStyle(fontSize: 11, color: Colors.green.shade700)),
+                        ),
+                      ],
                     ),
+                  ],
                 ],
               ),
             ),
@@ -261,4 +300,15 @@ class _NonScaFindingCard extends StatelessWidget {
       ),
     );
   }
+
+  static IconData _iconForRule(String ruleId) {
+    if (ruleId.startsWith('HOST-FL-')) return Icons.flutter_dash;
+    if (ruleId.startsWith('HOST-DART-')) return Icons.code;
+    if (ruleId.startsWith('HOST-ADB-')) return Icons.phone_android;
+    if (ruleId.startsWith('HOST-ENV-')) return Icons.key;
+    if (ruleId.startsWith('HOST-GIT-')) return Icons.source;
+    return Icons.computer;
+  }
 }
+
+

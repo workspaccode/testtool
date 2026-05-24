@@ -19,6 +19,7 @@ enum FindingTag {
   stateMgmt('State Management', 0xFF6366F1, Icons.account_tree_outlined),
   injection('Injection', 0xFFDC2626, Icons.bug_report_outlined),
   dependency('Dependency CVE', 0xFFFB7185, Icons.inventory_2_outlined),
+  host('Host Audit', 0xFF00BCD4, Icons.computer_outlined),
   other('Other', 0xFF9CA3AF, Icons.label_outline);
 
   const FindingTag(this.label, this.colorValue, this.icon);
@@ -46,6 +47,7 @@ enum FindingTag {
     if (id.startsWith('VBY-BT-')) return FindingTag.bluetooth;
     if (id.startsWith('VBY-WIFI-')) return FindingTag.wifi;
     if (id.startsWith('VBY-BE-')) return FindingTag.backend;
+    if (id.startsWith('HOST-')) return FindingTag.host;
     if (id.startsWith('VBY-AND-')) return FindingTag.android;
     if (id.startsWith('VBY-SIG-')) return FindingTag.signing;
     if (id.startsWith('VBY-UIX-')) return FindingTag.uiux;
@@ -68,6 +70,8 @@ enum FindingTag {
       case ScanCategory.sast:
       case ScanCategory.runtime:
         return FindingTag.security;
+      case ScanCategory.host:
+        return FindingTag.host;
     }
   }
 }
