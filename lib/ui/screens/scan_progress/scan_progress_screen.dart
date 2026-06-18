@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -6,6 +7,10 @@ import '../../../domain/models/scanner_capability.dart';
 import '../../../domain/ports/scanner.dart';
 import '../../dialogs/install_dependency_dialog.dart';
 import '../../state/scan_providers.dart';
+
+class EscapeIntent extends Intent {
+  const EscapeIntent();
+}
 
 class ScanProgressScreen extends ConsumerStatefulWidget {
   const ScanProgressScreen({super.key});
@@ -20,6 +25,20 @@ class _ScanProgressScreenState extends ConsumerState<ScanProgressScreen> {
   final List<String> _log = [];
   bool _navigated = false;
   final Set<String> _shownDialogs = {};
+
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   Future<void> _showInstallDialog(InstallInstructions instructions, String scannerName) async {
     if (_shownDialogs.contains(scannerName)) return;
@@ -67,7 +86,18 @@ class _ScanProgressScreenState extends ConsumerState<ScanProgressScreen> {
         }
         if (mounted) {
           Future.microtask(() {
-            if (mounted) setState(() {});
+            if (mounted) {
+              setState(() {});
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (_scrollController.hasClients) {
+                  _scrollController.animateTo(
+                    _scrollController.position.maxScrollExtent,
+                    duration: const Duration(milliseconds: 150),
+                    curve: Curves.easeOut,
+                  );
+                }
+              });
+            }
           });
         }
       });
@@ -78,69 +108,99 @@ class _ScanProgressScreenState extends ConsumerState<ScanProgressScreen> {
         if (result != null && !_navigated && mounted) {
           _navigated = true;
           ref.read(latestResultProvider.notifier).state = result;
-          final ctx = context;
-          Future.microtask(() {
-            if (mounted) {
-              // ignore: use_build_context_synchronously
-              ctx.go('/results');
-            }
-          });
+          context.go('/results');
         }
       });
     });
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Scanning…')),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Active scanners', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            ..._progress.entries.map((e) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(child: Text(e.key)),
-                          Text('${(e.value * 100).toStringAsFixed(0)}%'),
-                        ],
+    return Shortcuts(
+      shortcuts: <ShortcutActivator, Intent>{
+        const SingleActivator(LogicalKeyboardKey.escape): const EscapeIntent(),
+      },
+      child: Actions(
+        actions: <Type, Action<Intent>>{
+          EscapeIntent: CallbackAction<EscapeIntent>(
+            onInvoke: (_) {
+              ref.read(activeTargetProvider.notifier).state = null;
+              context.go('/');
+              return null;
+            },
+          ),
+        },
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            appBar: AppBar(
+              title: const Text('Scanning target...'),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    ref.read(activeTargetProvider.notifier).state = null;
+                    context.go('/');
+                  },
+                  child: const Text('Cancel', style: TextStyle(color: Colors.redAccent)),
+                ),
+              ],
+            ),
+            body: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Scanners progress', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 12),
+                  ..._progress.entries.map((e) => Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                  Text(e.key, style: const TextStyle(fontWeight: FontWeight.w500)),
+                                  const Spacer(),
+                                  Text('${(e.value * 100).toInt()}%'),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            LinearProgressIndicator(value: e.value),
+                            if (_phase[e.key] != null)
+                              Text(_phase[e.key]!, style: const TextStyle(fontSize: 11)),
+                          ],
+                        ),
+                      )),
+                  const SizedBox(height: 16),
+                  Text('Log', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(6),
                       ),
-                      const SizedBox(height: 4),
-                      LinearProgressIndicator(value: e.value),
-                      if (_phase[e.key] != null)
-                        Text(_phase[e.key]!, style: const TextStyle(fontSize: 11)),
-                    ],
+                      child: Scrollbar(
+                        controller: _scrollController,
+                        thumbVisibility: true,
+                        child: ListView.builder(
+                          controller: _scrollController,
+                          reverse: false,
+                          itemCount: _log.length,
+                          itemBuilder: (_, i) => Text(
+                            _log[i],
+                            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                )),
-            const SizedBox(height: 16),
-            Text('Log', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: ListView.builder(
-                  reverse: false,
-                  itemCount: _log.length,
-                  itemBuilder: (_, i) => Text(
-                    _log[i],
-                    style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-                  ),
-                ),
+                  const SizedBox(height: 8),
+                  if (scan.hasError)
+                    Text('Error: ${scan.error}',
+                        style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                ],
               ),
             ),
-            const SizedBox(height: 8),
-            if (scan.hasError)
-              Text('Error: ${scan.error}',
-                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          ],
+          ),
         ),
       ),
     );

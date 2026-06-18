@@ -4,12 +4,32 @@ import '../../../../domain/models/scan_result.dart';
 import '../../../../domain/models/scan_target.dart';
 import '../../../../domain/models/vulnerability.dart';
 
-class OverviewTab extends StatelessWidget {
+class OverviewTab extends StatefulWidget {
   const OverviewTab({super.key, this.result});
   final ScanResult? result;
 
   @override
+  State<OverviewTab> createState() => _OverviewTabState();
+}
+
+class _OverviewTabState extends State<OverviewTab> {
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final result = widget.result;
     if (result == null) {
       return const Center(
         child: Column(
@@ -24,55 +44,60 @@ class OverviewTab extends StatelessWidget {
     }
 
     final cs = Theme.of(context).colorScheme;
-    final duration = result!.finishedAt.difference(result!.startedAt);
+    final duration = result.finishedAt.difference(result.startedAt);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _sectionTitle(context, 'Scan Summary'),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              _statCard(context, 'Total Findings', result!.counts.total.toString(), Icons.bug_report_outlined, cs.primary),
-              _statCard(context, 'Critical', result!.counts.critical.toString(), Icons.error_outline, const Color(0xFFB00020)),
-              _statCard(context, 'High', result!.counts.high.toString(), Icons.warning_amber_outlined, const Color(0xFFE65100)),
-              _statCard(context, 'Medium', result!.counts.medium.toString(), Icons.info_outline, const Color(0xFFF9A825)),
-              _statCard(context, 'Low', result!.counts.low.toString(), Icons.info_outlined, const Color(0xFF1976D2)),
-              _statCard(context, 'Scan Time', _formatDuration(duration), Icons.timer_outlined, cs.secondary),
-            ],
-          ),
-          const SizedBox(height: 24),
-          _sectionTitle(context, 'Target'),
-          const SizedBox(height: 8),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: cs.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return Scrollbar(
+      controller: _scrollController,
+      thumbVisibility: true,
+      child: SingleChildScrollView(
+        controller: _scrollController,
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _sectionTitle(context, 'Scan Summary'),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
               children: [
-                Text(_targetLabel(result!.target), style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 4),
-                Text(_targetDetail(result!.target), style: Theme.of(context).textTheme.bodySmall),
+                _statCard(context, 'Total Findings', result.counts.total.toString(), Icons.bug_report_outlined, cs.primary),
+                _statCard(context, 'Critical', result.counts.critical.toString(), Icons.error_outline, const Color(0xFFB00020)),
+                _statCard(context, 'High', result.counts.high.toString(), Icons.warning_amber_outlined, const Color(0xFFE65100)),
+                _statCard(context, 'Medium', result.counts.medium.toString(), Icons.info_outline, const Color(0xFFF9A825)),
+                _statCard(context, 'Low', result.counts.low.toString(), Icons.info_outlined, const Color(0xFF1976D2)),
+                _statCard(context, 'Scan Time', _formatDuration(duration), Icons.timer_outlined, cs.secondary),
               ],
             ),
-          ),
-          const SizedBox(height: 24),
-          _sectionTitle(context, 'Scanner Outcomes'),
-          const SizedBox(height: 8),
-          ...result!.outcomes.map((o) => _scannerOutcomeCard(context, o)),
-          const SizedBox(height: 24),
-          _sectionTitle(context, 'Findings by Category'),
-          const SizedBox(height: 8),
-          _categoryBar(context, result!.findings),
-        ],
+            const SizedBox(height: 24),
+            _sectionTitle(context, 'Target'),
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_targetLabel(result.target), style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(_targetDetail(result.target), style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            _sectionTitle(context, 'Scanner Outcomes'),
+            const SizedBox(height: 8),
+            ...result.outcomes.map((o) => _scannerOutcomeCard(context, o)),
+            const SizedBox(height: 24),
+            _sectionTitle(context, 'Findings by Category'),
+            const SizedBox(height: 8),
+            _categoryBar(context, result.findings),
+          ],
+        ),
       ),
     );
   }

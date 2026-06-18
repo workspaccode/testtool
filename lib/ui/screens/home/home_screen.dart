@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:desktop_drop/desktop_drop.dart';
@@ -43,6 +43,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _dragOver = false;
   String? _lastPath;
   String? _error;
+
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   Future<void> _pickFolder() async {
     final path = await FilePicker.platform.getDirectoryPath(
@@ -264,89 +278,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Column(
                 children: [
                   Expanded(
-                    child: GridView.count(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: SecureappsTokens.spaceMd,
-                      crossAxisSpacing: SecureappsTokens.spaceMd,
-                      childAspectRatio: 1.3,
-                      children: options.map((opt) {
-                        final isPrimary = opt.icon == Icons.folder_outlined || opt.icon == Icons.android;
-                        return InkWell(
-                          onTap: () {
-                            if (opt.icon == Icons.folder_outlined) {
-                              _pickFolder();
-                            } else if (opt.icon == Icons.android) {
-                              _pickApk();
-                            } else if (opt.icon == Icons.usb_outlined) {
-                              _pickDevice();
-                            } else {
-                              _showTargetInfo(context, opt);
-                            }
-                          },
-                          borderRadius: BorderRadius.circular(SecureappsTokens.radiusLg),
-                          child: Container(
-                            padding: const EdgeInsets.all(SecureappsTokens.spaceMd),
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: opt.color.withValues(alpha: 0.3),
-                                width: 1,
-                              ),
-                              borderRadius: BorderRadius.circular(SecureappsTokens.radiusLg),
-                              color: opt.color.withValues(alpha: 0.06),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(opt.icon, color: opt.color, size: 32),
-                                    const SizedBox(width: SecureappsTokens.spaceSm),
-                                    Expanded(
-                                      child: Text(
-                                        opt.title,
-                                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                          color: opt.color,
-                                        ),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    if (!isPrimary)
-                                      Icon(Icons.info_outline, size: 18, color: cs.onSurfaceVariant),
-                                  ],
-                                ),
-                                const SizedBox(height: SecureappsTokens.spaceSm),
-                                Text(
-                                  opt.subtitle,
-                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: cs.onSurfaceVariant,
-                                  ),
-                                ),
-                                const Spacer(),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 4,
-                                  children: opt.badges.take(2).map((b) => Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: opt.color.withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      b,
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        color: opt.color,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  )).toList(),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }).toList(),
+                    child: Scrollbar(
+                      controller: _scrollController,
+                      thumbVisibility: true,
+                      child: GridView.count(
+                        controller: _scrollController,
+                        crossAxisCount: 2,
+                        mainAxisSpacing: SecureappsTokens.spaceMd,
+                        crossAxisSpacing: SecureappsTokens.spaceMd,
+                        childAspectRatio: 1.3,
+                        children: options.map((opt) {
+                          final isPrimary = opt.icon == Icons.folder_outlined || opt.icon == Icons.android;
+                          return _HoverableTargetCard(
+                            option: opt,
+                            isPrimary: isPrimary,
+                            onTap: () {
+                              if (opt.icon == Icons.folder_outlined) {
+                                _pickFolder();
+                              } else if (opt.icon == Icons.android) {
+                                _pickApk();
+                              } else if (opt.icon == Icons.usb_outlined) {
+                                _pickDevice();
+                              } else {
+                                _showTargetInfo(context, opt);
+                              }
+                            },
+                          );
+                        }).toList(),
+                      ),
                     ),
                   ),
                   const SizedBox(height: SecureappsTokens.spaceMd),
@@ -415,6 +374,115 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HoverableTargetCard extends StatefulWidget {
+  const _HoverableTargetCard({
+    required this.option,
+    required this.onTap,
+    required this.isPrimary,
+  });
+
+  final _TargetOption option;
+  final VoidCallback onTap;
+  final bool isPrimary;
+
+  @override
+  State<_HoverableTargetCard> createState() => _HoverableTargetCardState();
+}
+
+class _HoverableTargetCardState extends State<_HoverableTargetCard> {
+  bool _isHovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final opt = widget.option;
+    final cs = Theme.of(context).colorScheme;
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          curve: Curves.easeOut,
+          transform: Matrix4.diagonal3Values(_isHovered ? 1.02 : 1.0, _isHovered ? 1.02 : 1.0, 1.0),
+          transformAlignment: Alignment.center,
+          padding: const EdgeInsets.all(SecureappsTokens.spaceMd),
+          decoration: BoxDecoration(
+            border: Border.all(
+              color: opt.color.withValues(alpha: _isHovered ? 0.7 : 0.3),
+              width: _isHovered ? 1.5 : 1.0,
+            ),
+            borderRadius: BorderRadius.circular(SecureappsTokens.radiusLg),
+            color: opt.color.withValues(alpha: _isHovered ? 0.12 : 0.06),
+            boxShadow: _isHovered
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 8,
+                      offset: const Offset(0, 4),
+                    )
+                  ]
+                : [],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(opt.icon, color: opt.color, size: 32),
+                  const SizedBox(width: SecureappsTokens.spaceSm),
+                  Expanded(
+                    child: Text(
+                      opt.title,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: opt.color,
+                            fontWeight: FontWeight.bold,
+                          ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (!widget.isPrimary)
+                    Icon(Icons.info_outline, size: 18, color: cs.onSurfaceVariant),
+                ],
+              ),
+              const SizedBox(height: SecureappsTokens.spaceSm),
+              Text(
+                opt.subtitle,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: cs.onSurfaceVariant,
+                    ),
+              ),
+              const Spacer(),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: opt.badges.take(2).map((b) => Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: opt.color.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        b,
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: opt.color,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    )).toList(),
+              ),
+            ],
+          ),
         ),
       ),
     );

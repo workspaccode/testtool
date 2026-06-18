@@ -7,9 +7,30 @@ import '../../../../domain/models/vulnerability.dart';
 import '../../../state/ai_providers.dart';
 import 'severity_chip.dart';
 
-class CveDetailPanel extends ConsumerWidget {
+class CveDetailPanel extends ConsumerStatefulWidget {
   const CveDetailPanel({super.key, required this.finding});
   final Vulnerability finding;
+
+  @override
+  ConsumerState<CveDetailPanel> createState() => _CveDetailPanelState();
+}
+
+class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
+  late final ScrollController _scrollController;
+
+  Vulnerability get finding => widget.finding;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   String _formatForCopy() {
     final buf = StringBuffer();
@@ -58,14 +79,18 @@ class CveDetailPanel extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       color: scheme.surface,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      child: Scrollbar(
+        controller: _scrollController,
+        thumbVisibility: true,
+        child: SingleChildScrollView(
+          controller: _scrollController,
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
@@ -174,7 +199,8 @@ class CveDetailPanel extends ConsumerWidget {
               const SizedBox(height: 6),
               ...finding.references.map(_refLink),
             ],
-          ],
+            ],
+          ),
         ),
       ),
     );

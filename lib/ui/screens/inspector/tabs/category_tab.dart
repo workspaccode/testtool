@@ -7,17 +7,37 @@ import '../../../../domain/models/vulnerability.dart';
 import '../../results/widgets/severity_chip.dart';
 import '../../results/widgets/tag_pill.dart';
 
-class CategoryTab extends StatelessWidget {
+class CategoryTab extends StatefulWidget {
   const CategoryTab({super.key, this.result});
   final ScanResult? result;
 
   @override
+  State<CategoryTab> createState() => _CategoryTabState();
+}
+
+class _CategoryTabState extends State<CategoryTab> {
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final result = widget.result;
     if (result == null) {
       return const Center(child: Text('No scan results yet. Run a scan first.'));
     }
     final groups = <FindingTag, List<Vulnerability>>{};
-    for (final f in result!.findings) {
+    for (final f in result.findings) {
       groups.putIfAbsent(FindingTag.fromVulnerability(f), () => []).add(f);
     }
     final entries = groups.entries.toList()
@@ -32,19 +52,24 @@ class CategoryTab extends StatelessWidget {
       return const Center(child: Text('No findings — clean scan.'));
     }
 
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: entries
-              .map((e) => TagPill(tag: e.key, count: e.value.length))
-              .toList(),
-        ),
-        const SizedBox(height: 24),
-        for (final e in entries) _CategoryCard(tag: e.key, findings: e.value),
-      ],
+    return Scrollbar(
+      controller: _scrollController,
+      thumbVisibility: true,
+      child: ListView(
+        controller: _scrollController,
+        padding: const EdgeInsets.all(20),
+        children: [
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: entries
+                .map((e) => TagPill(tag: e.key, count: e.value.length))
+                .toList(),
+          ),
+          const SizedBox(height: 24),
+          for (final e in entries) _CategoryCard(tag: e.key, findings: e.value),
+        ],
+      ),
     );
   }
 }

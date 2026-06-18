@@ -57,7 +57,7 @@ class CliAgent {
       providers[_activeConfig!.type]?.config = _activeConfig!;
     }
 
-    print('$_cyan${_bold}SecureApps CLI${_reset} $_dim(secureapps)${_reset}');
+    print('$_cyan${_bold}SecureApps CLI$_reset $_dim(secureapps)$_reset');
   }
 
   AiProviderType _parseProviderType(String s) {
@@ -119,7 +119,7 @@ class CliAgent {
 
   Future<void> askOnce(String query) async {
     if (_activeConfig == null) {
-      print('${_red}No AI provider configured.${_reset}');
+      print('${_red}No AI provider configured.$_reset');
       print('Set SECUREAPPS_API_KEY and SECUREAPPS_PROVIDER env vars.');
       return;
     }
@@ -132,7 +132,7 @@ class CliAgent {
   Future<void> _ask(String message, {String? systemPrompt}) async {
     final provider = providers[_activeConfig!.type];
     if (provider == null) {
-      print('${_red}Provider ${_activeConfig!.type.name} not available.${_reset}');
+      print('${_red}Provider ${_activeConfig!.type.name} not available.$_reset');
       return;
     }
 
@@ -156,7 +156,7 @@ class CliAgent {
       }
       print('');
     } catch (e) {
-      print('\n${_red}Error: $e${_reset}');
+      print('\n${_red}Error: $e$_reset');
       return;
     }
 
@@ -186,9 +186,9 @@ class CliAgent {
         print('History cleared.');
       case '/config':
         if (_activeConfig == null) {
-          print('${_yellow}No AI provider configured.${_reset}');
+          print('${_yellow}No AI provider configured.$_reset');
         } else {
-          print('${_bold}Active Provider:${_reset} ${_activeConfig!.type.name}');
+          print('${_bold}Active Provider:$_reset ${_activeConfig!.type.name}');
           print('  Model:  ${_activeConfig!.model ?? 'default'}');
           print('  API Key: ${_activeConfig!.apiKey.isNotEmpty ? '****${_activeConfig!.apiKey.substring(_activeConfig!.apiKey.length > 4 ? _activeConfig!.apiKey.length - 4 : 0)}' : '<empty>'}');
           if (_activeConfig!.baseUrl != null) {
@@ -209,13 +209,13 @@ class CliAgent {
   }
 
   void _showConfigPrompt() {
-    print('${_yellow}No AI provider configured.${_reset}');
-    print('Set environment variables or create ${_dim}.secureapps_config.json$_reset:');
+    print('${_yellow}No AI provider configured.$_reset');
+    print('Set environment variables or create $_dim.secureapps_config.json$_reset:');
     print('');
     print('  \$env:SECUREAPPS_API_KEY = "your-key"');
     print('  \$env:SECUREAPPS_PROVIDER = "gemini"  # ${AiProviderType.values.map((t) => t.name).join(', ')}');
     print('');
-    print('Or create ${_dim}.secureapps_config.json$_reset in the project root:');
+    print('Or create $_dim.secureapps_config.json$_reset in the project root:');
     print('  {"type": "gemini", "apiKey": "your-key", "model": "gemini-2.0-flash"}');
   }
 

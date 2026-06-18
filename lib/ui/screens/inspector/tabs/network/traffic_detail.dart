@@ -66,91 +66,139 @@ class _TrafficDetailState extends State<TrafficDetail>
   }
 }
 
-class _RequestView extends StatelessWidget {
+class _RequestView extends StatefulWidget {
   const _RequestView({required this.record});
   final TrafficRecord record;
+
+  @override
+  State<_RequestView> createState() => _RequestViewState();
+}
+
+class _RequestViewState extends State<_RequestView> {
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final bodySmall = Theme.of(context).textTheme.bodySmall;
     final cs = Theme.of(context).colorScheme;
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        _SectionTitle(title: 'Headers'),
-        const SizedBox(height: 4),
-        if (record.requestHeaders.isEmpty)
-          Text('No headers', style: bodySmall?.copyWith(color: cs.outline))
-        else
-          ...record.requestHeaders.entries.map((e) => Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: Text('${e.key}: ${e.value}',
-                    style: bodySmall?.copyWith(fontFamily: 'monospace'),
-                    maxLines: 2, overflow: TextOverflow.ellipsis),
-              )),
-        if (record.requestBody != null && record.requestBody!.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          _SectionTitle(title: 'Body (${record.requestBody!.length} chars)'),
+    return Scrollbar(
+      controller: _scrollController,
+      thumbVisibility: true,
+      child: ListView(
+        controller: _scrollController,
+        padding: const EdgeInsets.all(16),
+        children: [
+          _SectionTitle(title: 'Headers'),
           const SizedBox(height: 4),
-          _BodyBox(body: record.requestBody!),
+          if (widget.record.requestHeaders.isEmpty)
+            Text('No headers', style: bodySmall?.copyWith(color: cs.outline))
+          else
+            ...widget.record.requestHeaders.entries.map((e) => Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: Text('${e.key}: ${e.value}',
+                      style: bodySmall?.copyWith(fontFamily: 'monospace'),
+                      maxLines: 2, overflow: TextOverflow.ellipsis),
+                )),
+          if (widget.record.requestBody != null && widget.record.requestBody!.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _SectionTitle(title: 'Body (${widget.record.requestBody!.length} chars)'),
+            const SizedBox(height: 4),
+            _BodyBox(body: widget.record.requestBody!),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
 
-class _ResponseView extends StatelessWidget {
+class _ResponseView extends StatefulWidget {
   const _ResponseView({required this.record, required this.cs});
   final TrafficRecord record;
   final ColorScheme cs;
 
   @override
+  State<_ResponseView> createState() => _ResponseViewState();
+}
+
+class _ResponseViewState extends State<_ResponseView> {
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final bodySmall = Theme.of(context).textTheme.bodySmall;
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Row(children: [
-          _SectionTitle(title: 'Status'),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              color: (record.statusCode < 400 ? Colors.green : Colors.red)
-                  .withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(4),
+    return Scrollbar(
+      controller: _scrollController,
+      thumbVisibility: true,
+      child: ListView(
+        controller: _scrollController,
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(children: [
+            _SectionTitle(title: 'Status'),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: (widget.record.statusCode < 400 ? Colors.green : Colors.red)
+                    .withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text('${widget.record.statusCode}',
+                  style: TextStyle(
+                    color: widget.record.statusCode < 400 ? Colors.green : Colors.red,
+                    fontWeight: FontWeight.bold,
+                  )),
             ),
-            child: Text('${record.statusCode}',
-                style: TextStyle(
-                  color: record.statusCode < 400 ? Colors.green : Colors.red,
-                  fontWeight: FontWeight.bold,
-                )),
-          ),
-        ]),
-        const SizedBox(height: 4),
-        Text('${record.durationMs}ms · ${record.responseSize} bytes',
-            style: bodySmall?.copyWith(color: cs.outline)),
-        const SizedBox(height: 16),
-        _SectionTitle(title: 'Headers'),
-        const SizedBox(height: 4),
-        if (record.responseHeaders.isEmpty)
-          Text('No headers', style: bodySmall?.copyWith(color: cs.outline))
-        else
-          ...record.responseHeaders.entries.map((e) => Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: Text('${e.key}: ${e.value}',
-                    style: bodySmall?.copyWith(fontFamily: 'monospace'),
-                    maxLines: 2, overflow: TextOverflow.ellipsis),
-              )),
-        if (record.responseBody != null && record.responseBody!.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          _SectionTitle(title: 'Body (${record.responseBody!.length} chars)'),
+          ]),
           const SizedBox(height: 4),
-          _BodyBox(body: record.responseBody!),
+          Text('${widget.record.durationMs}ms · ${widget.record.responseSize} bytes',
+              style: bodySmall?.copyWith(color: widget.cs.outline)),
+          const SizedBox(height: 16),
+          _SectionTitle(title: 'Headers'),
+          const SizedBox(height: 4),
+          if (widget.record.responseHeaders.isEmpty)
+            Text('No headers', style: bodySmall?.copyWith(color: widget.cs.outline))
+          else
+            ...widget.record.responseHeaders.entries.map((e) => Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: Text('${e.key}: ${e.value}',
+                      style: bodySmall?.copyWith(fontFamily: 'monospace'),
+                      maxLines: 2, overflow: TextOverflow.ellipsis),
+                )),
+          if (widget.record.responseBody != null && widget.record.responseBody!.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _SectionTitle(title: 'Body (${widget.record.responseBody!.length} chars)'),
+            const SizedBox(height: 4),
+            _BodyBox(body: widget.record.responseBody!),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

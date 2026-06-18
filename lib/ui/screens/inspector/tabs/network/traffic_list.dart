@@ -2,15 +2,34 @@ import 'package:flutter/material.dart';
 
 import '../../../../../services/proxy/traffic_record.dart';
 
-class TrafficList extends StatelessWidget {
+class TrafficList extends StatefulWidget {
   const TrafficList({super.key, required this.records, required this.onSelect});
 
   final List<TrafficRecord> records;
   final void Function(TrafficRecord) onSelect;
 
   @override
+  State<TrafficList> createState() => _TrafficListState();
+}
+
+class _TrafficListState extends State<TrafficList> {
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (records.isEmpty) {
+    if (widget.records.isEmpty) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -28,14 +47,19 @@ class TrafficList extends StatelessWidget {
       );
     }
 
-    return ListView.separated(
-      itemCount: records.length,
-      separatorBuilder: (_, _) =>
-          Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
-      itemBuilder: (context, i) {
-        final r = records[records.length - 1 - i];
-        return _TrafficTile(record: r, onTap: () => onSelect(r));
-      },
+    return Scrollbar(
+      controller: _scrollController,
+      thumbVisibility: true,
+      child: ListView.separated(
+        controller: _scrollController,
+        itemCount: widget.records.length,
+        separatorBuilder: (_, _) =>
+            Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
+        itemBuilder: (context, i) {
+          final r = widget.records[widget.records.length - 1 - i];
+          return _TrafficTile(record: r, onTap: () => widget.onSelect(r));
+        },
+      ),
     );
   }
 }

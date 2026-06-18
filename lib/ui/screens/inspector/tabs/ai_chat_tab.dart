@@ -98,11 +98,15 @@ class _AiChatTabState extends ConsumerState<AiChatTab> {
           Expanded(
             child: history.isEmpty
                 ? _emptyState(cs)
-                : ListView.builder(
+                : Scrollbar(
                     controller: _scrollController,
-                    padding: const EdgeInsets.all(12),
-                    itemCount: history.length,
-                    itemBuilder: (_, i) => MessageBubble(message: history[i]),
+                    thumbVisibility: true,
+                    child: ListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.all(12),
+                      itemCount: history.length,
+                      itemBuilder: (_, i) => MessageBubble(message: history[i]),
+                    ),
                   ),
           ),
 

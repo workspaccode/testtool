@@ -12,14 +12,14 @@ Future<void> setupWindow() async {
     center: true,
     backgroundColor: Colors.transparent,
     skipTaskbar: false,
-    titleBarStyle: TitleBarStyle.normal,
+    titleBarStyle: TitleBarStyle.hidden,
     title: 'Secureapps',
   );
   await windowManager.waitUntilReadyToShow(opts, () async {
     await windowManager.show();
     await windowManager.focus();
+    
   });
 }
 
 bool _isDesktop() => Platform.isWindows || Platform.isMacOS || Platform.isLinux;
-

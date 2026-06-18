@@ -4,45 +4,69 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../services/ai/ai_models.dart';
 import '../../../../state/ai_providers.dart';
 
-class AiSettingsDrawer extends ConsumerWidget {
+class AiSettingsDrawer extends ConsumerStatefulWidget {
   const AiSettingsDrawer({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AiSettingsDrawer> createState() => _AiSettingsDrawerState();
+}
+
+class _AiSettingsDrawerState extends ConsumerState<AiSettingsDrawer> {
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final configs = ref.watch(aiProvidersConfigProvider);
     final active = ref.watch(activeAiProviderConfigProvider);
     final cs = Theme.of(context).colorScheme;
 
     return Drawer(
       child: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text('AI Providers',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Text('Select and configure your AI provider.',
-                style: TextStyle(color: cs.outline, fontSize: 13)),
-            const Divider(height: 24),
-            ...configs.map((c) => _ProviderCard(
-                  config: c,
-                  isActive: c.type == active?.type,
-                  onToggle: () => ref.read(aiProvidersConfigProvider.notifier).setActive(c),
-                  onUpdate: (updated) =>
-                      ref.read(aiProvidersConfigProvider.notifier).update(updated),
-                )),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: () {
-                ref.read(aiServiceProvider).clearHistory(null);
-              },
-              icon: const Icon(Icons.delete_outline, size: 18),
-              label: const Text('Clear chat history'),
-            ),
-          ],
+        child: Scrollbar(
+          controller: _scrollController,
+          thumbVisibility: true,
+          child: ListView(
+            controller: _scrollController,
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text('AI Providers',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Text('Select and configure your AI provider.',
+                  style: TextStyle(color: cs.outline, fontSize: 13)),
+              const Divider(height: 24),
+              ...configs.map((c) => _ProviderCard(
+                    config: c,
+                    isActive: c.type == active?.type,
+                    onToggle: () => ref.read(aiProvidersConfigProvider.notifier).setActive(c),
+                    onUpdate: (updated) =>
+                        ref.read(aiProvidersConfigProvider.notifier).update(updated),
+                  )),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: () {
+                  ref.read(aiServiceProvider).clearHistory(null);
+                },
+                icon: const Icon(Icons.delete_outline, size: 18),
+                label: const Text('Clear chat history'),
+              ),
+            ],
+          ),
         ),
       ),
     );

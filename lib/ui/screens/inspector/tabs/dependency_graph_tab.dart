@@ -5,11 +5,30 @@ import '../../../../domain/models/severity.dart';
 import '../../../../domain/models/vulnerability.dart';
 import '../../../state/scan_providers.dart';
 
-class DependencyGraphTab extends ConsumerWidget {
+class DependencyGraphTab extends ConsumerStatefulWidget {
   const DependencyGraphTab({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DependencyGraphTab> createState() => _DependencyGraphTabState();
+}
+
+class _DependencyGraphTabState extends ConsumerState<DependencyGraphTab> {
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final result = ref.watch(latestResultProvider);
     if (result == null) {
       return const Center(child: Text('No scan results yet.'));
@@ -24,32 +43,37 @@ class DependencyGraphTab extends ConsumerWidget {
       packages.putIfAbsent(pkg, () => []).add(f);
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Dependency Tree — ${packages.length} package${packages.length != 1 ? "s" : ""} with issues',
-              style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 12),
-          if (packages.isEmpty)
-            _emptyState(Icons.check_circle_outline, 'All dependencies up to date — no CVEs found', Theme.of(context))
-          else
-            ...packages.entries.map((e) => _PackageNode(
-                  packageName: e.key,
-                  vulnerabilities: e.value,
-                  version: e.value.first.affectedVersion,
-                  fixedVersion: e.value.first.fixedVersion,
-                )),
-          const SizedBox(height: 24),
-          Text('Host Machine Audit — ${hostFindings.length} issue${hostFindings.length != 1 ? "s" : ""}',
-              style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 12),
-          if (hostFindings.isEmpty)
-            _emptyState(Icons.computer, 'Host environment looks good', Theme.of(context))
-          else
-            ...hostFindings.map((f) => _HostFindingCard(finding: f)),
-        ],
+    return Scrollbar(
+      controller: _scrollController,
+      thumbVisibility: true,
+      child: SingleChildScrollView(
+        controller: _scrollController,
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Dependency Tree — ${packages.length} package${packages.length != 1 ? "s" : ""} with issues',
+                style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 12),
+            if (packages.isEmpty)
+              _emptyState(Icons.check_circle_outline, 'All dependencies up to date — no CVEs found', Theme.of(context))
+            else
+              ...packages.entries.map((e) => _PackageNode(
+                    packageName: e.key,
+                    vulnerabilities: e.value,
+                    version: e.value.first.affectedVersion,
+                    fixedVersion: e.value.first.fixedVersion,
+                  )),
+            const SizedBox(height: 24),
+            Text('Host Machine Audit — ${hostFindings.length} issue${hostFindings.length != 1 ? "s" : ""}',
+                style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 12),
+            if (hostFindings.isEmpty)
+              _emptyState(Icons.computer, 'Host environment looks good', Theme.of(context))
+            else
+              ...hostFindings.map((f) => _HostFindingCard(finding: f)),
+          ],
+        ),
       ),
     );
   }

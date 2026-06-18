@@ -23,8 +23,17 @@ class _WidgetTreeTabState extends ConsumerState<WidgetTreeTab> {
   String? _error;
   final _urlController = TextEditingController();
 
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
   @override
   void dispose() {
+    _scrollController.dispose();
     _urlController.dispose();
     _vmService?.dispose();
     super.dispose();
@@ -284,9 +293,14 @@ class _WidgetTreeTabState extends ConsumerState<WidgetTreeTab> {
         Expanded(
           child: _widgetTree == null
               ? const Center(child: Text('No widget tree available'))
-              : SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: _WidgetTreeNode(node: _widgetTree!),
+              : Scrollbar(
+                  controller: _scrollController,
+                  thumbVisibility: true,
+                  child: SingleChildScrollView(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.all(16),
+                    child: _WidgetTreeNode(node: _widgetTree!),
+                  ),
                 ),
         ),
       ],

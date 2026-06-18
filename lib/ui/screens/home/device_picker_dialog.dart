@@ -35,10 +35,19 @@ class _DevicePickerDialogState extends State<_DevicePickerDialog> {
   String _filter = '';
   String? _selectedPackage;
 
+  late final ScrollController _scrollController;
+
   @override
   void initState() {
     super.initState();
+    _scrollController = ScrollController();
     _loadDevices();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadDevices() async {
@@ -190,19 +199,24 @@ class _DevicePickerDialogState extends State<_DevicePickerDialog> {
                           child: RadioGroup<String>(
                             groupValue: _selectedPackage,
                             onChanged: (v) => setState(() => _selectedPackage = v),
-                            child: ListView.builder(
-                              itemCount: filtered.length,
-                              itemBuilder: (_, i) {
-                                final pkg = filtered[i];
-                                return RadioListTile<String>(
-                                  dense: true,
-                                  title: Text(
-                                    pkg,
-                                    style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-                                  ),
-                                  value: pkg,
-                                );
-                              },
+                            child: Scrollbar(
+                              controller: _scrollController,
+                              thumbVisibility: true,
+                              child: ListView.builder(
+                                controller: _scrollController,
+                                itemCount: filtered.length,
+                                itemBuilder: (_, i) {
+                                  final pkg = filtered[i];
+                                  return RadioListTile<String>(
+                                    dense: true,
+                                    title: Text(
+                                      pkg,
+                                      style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                                    ),
+                                    value: pkg,
+                                  );
+                                },
+                              ),
                             ),
                           ),
                         ),

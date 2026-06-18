@@ -4,59 +4,96 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../services/update_service.dart';
 
 Future<void> showUpdateDialog(BuildContext context, UpdateCheckResult result) {
-  final release = result.release;
   return showDialog(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => _UpdateDialog(result: result),
+  );
+}
+
+class _UpdateDialog extends StatefulWidget {
+  const _UpdateDialog({required this.result});
+  final UpdateCheckResult result;
+
+  @override
+  State<_UpdateDialog> createState() => _UpdateDialogState();
+}
+
+class _UpdateDialogState extends State<_UpdateDialog> {
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final release = widget.result.release;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+
+    return AlertDialog(
       icon: Icon(
-        result.hasUpdate ? Icons.system_update_alt : Icons.check_circle_outline,
-        color: result.hasUpdate ? Colors.green : Theme.of(ctx).colorScheme.primary,
+        widget.result.hasUpdate ? Icons.system_update_alt : Icons.check_circle_outline,
+        color: widget.result.hasUpdate ? Colors.green : cs.primary,
         size: 48,
       ),
-      title: Text(result.hasUpdate ? 'Update available' : 'You are up to date'),
+      title: Text(widget.result.hasUpdate ? 'Update available' : 'You are up to date'),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480, maxHeight: 360),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  _versionPill(ctx, 'Installed', result.currentVersion),
-                  const SizedBox(width: 8),
-                  const Icon(Icons.arrow_forward, size: 18),
-                  const SizedBox(width: 8),
-                  _versionPill(ctx, 'Latest', result.latestVersion,
-                      highlight: result.hasUpdate),
-                ],
-              ),
-              if (release != null && result.hasUpdate) ...[
-                const SizedBox(height: 16),
-                Text(release.name,
-                    style: Theme.of(ctx).textTheme.titleMedium),
-                const SizedBox(height: 4),
-                Text(
-                  'Published ${release.publishedAt.toLocal().toIso8601String().substring(0, 10)}',
-                  style: Theme.of(ctx).textTheme.bodySmall,
+        child: Scrollbar(
+          controller: _scrollController,
+          thumbVisibility: true,
+          child: SingleChildScrollView(
+            controller: _scrollController,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    _versionPill(context, 'Installed', widget.result.currentVersion),
+                    const SizedBox(width: 8),
+                    const Icon(Icons.arrow_forward, size: 18),
+                    const SizedBox(width: 8),
+                    _versionPill(context, 'Latest', widget.result.latestVersion,
+                        highlight: widget.result.hasUpdate),
+                  ],
                 ),
-                const Divider(height: 24),
-                if (release.body.isNotEmpty)
-                  SelectableText(
-                    release.body,
-                    style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                if (release != null && widget.result.hasUpdate) ...[
+                  const SizedBox(height: 16),
+                  Text(release.name,
+                      style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Published ${release.publishedAt.toLocal().toIso8601String().substring(0, 10)}',
+                    style: theme.textTheme.bodySmall,
                   ),
+                  const Divider(height: 24),
+                  if (release.body.isNotEmpty)
+                    SelectableText(
+                      release.body,
+                      style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                    ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(ctx).pop(),
+          onPressed: () => Navigator.of(context).pop(),
           child: const Text('Close'),
         ),
-        if (result.hasUpdate && release != null) ...[
+        if (widget.result.hasUpdate && release != null) ...[
           TextButton(
             onPressed: () => launchUrl(
               Uri.parse(release.htmlUrl),
@@ -74,8 +111,8 @@ Future<void> showUpdateDialog(BuildContext context, UpdateCheckResult result) {
           ),
         ],
       ],
-    ),
-  );
+    );
+  }
 }
 
 Widget _versionPill(BuildContext ctx, String label, String version,

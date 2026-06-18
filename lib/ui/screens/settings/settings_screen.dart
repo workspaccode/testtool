@@ -1,7 +1,8 @@
-﻿import 'dart:io';
-
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app.dart';
@@ -11,6 +12,10 @@ import '../../../data/osv/osv_cache.dart';
 import '../../../scanners/base/subprocess_runner.dart';
 import '../../../services/update_service.dart';
 import 'update_dialog.dart';
+
+class EscapeIntent extends Intent {
+  const EscapeIntent();
+}
 
 class _ToolCheck {
   const _ToolCheck({required this.binary, required this.label, required this.install, required this.docs});
@@ -76,11 +81,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _checkingUpdate = false;
   DateTime? _lastUpdateCheck;
 
+  late final ScrollController _scrollController;
+
   @override
   void initState() {
     super.initState();
+    _scrollController = ScrollController();
     _osvCache = getIt<OsvCache>();
     _probe();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   Future<void> _probe() async {
@@ -136,20 +150,39 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final mobsfKey = Platform.environment['VIBEYARD_MOBSF_KEY'];
     final mobsfUrl = Platform.environment['VIBEYARD_MOBSF_URL'] ?? 'http://127.0.0.1:8000';
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Settings'),
-        actions: [
-          IconButton(
-            tooltip: 'Re-probe tools',
-            icon: const Icon(Icons.refresh),
-            onPressed: _probing ? null : _probe,
+    return Shortcuts(
+      shortcuts: <ShortcutActivator, Intent>{
+        const SingleActivator(LogicalKeyboardKey.escape): const EscapeIntent(),
+      },
+      child: Actions(
+        actions: <Type, Action<Intent>>{
+          EscapeIntent: CallbackAction<EscapeIntent>(
+            onInvoke: (_) {
+              context.pop();
+              return null;
+            },
           ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
+        },
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            appBar: AppBar(
+              title: const Text('Settings'),
+              actions: [
+                IconButton(
+                  tooltip: 'Re-probe tools',
+                  icon: const Icon(Icons.refresh),
+                  onPressed: _probing ? null : _probe,
+                ),
+              ],
+            ),
+            body: Scrollbar(
+              controller: _scrollController,
+              thumbVisibility: true,
+              child: ListView(
+                controller: _scrollController,
+                padding: const EdgeInsets.all(20),
+                children: [
           _section(context, 'Appearance'),
           ListTile(
             leading: const Icon(Icons.brightness_6),
@@ -244,6 +277,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             subtitle: const Text('v0.1.0 Â· Local-first Flutter vulnerability scanner'),
           ),
         ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
