@@ -9,6 +9,7 @@ class HtmlExporter {
     buf.writeln('<meta charset="utf-8">');
     buf.writeln('<title>Secureapps report ${_e(r.runId)}</title>');
     buf.writeln('<meta charset="UTF-8">');
+    buf.writeln(_css);
     buf.writeln('</head><body>');
     buf.writeln('<header><h1>Secureapps report</h1>');
     buf.writeln('<p class="meta">Run <code>${_e(r.runId)}</code> · ${_e(r.startedAt.toIso8601String())} → ${_e(r.finishedAt.toIso8601String())} · ${r.findings.length} findings</p>');

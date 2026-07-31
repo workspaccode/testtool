@@ -16,6 +16,8 @@ import 'rule_base.dart';
 import 'rules/backend_url_security.dart';
 import 'rules/bluetooth_security.dart';
 import 'rules/command_injection.dart';
+import 'rules/debug_logging.dart';
+import 'rules/env_secret.dart';
 import 'rules/hardcoded_secrets.dart';
 import 'rules/insecure_http.dart';
 import 'rules/insecure_random.dart';
@@ -23,6 +25,10 @@ import 'rules/insecure_storage.dart';
 import 'rules/missing_cert_pinning.dart';
 import 'rules/missing_const.dart';
 import 'rules/path_traversal.dart';
+import 'rules/bad_certificate_bypass.dart';
+import 'rules/obfuscation_check.dart';
+import 'rules/rasp_audit.dart';
+import 'rules/screen_privacy.dart';
 import 'rules/sql_injection.dart';
 import 'rules/state_management_misuse.dart';
 import 'rules/trust_all_certs.dart';
@@ -63,6 +69,12 @@ class DartAnalyzerScanner implements Scanner {
               MissingConstRule(),
               WidgetDuplicationRule(),
               StateManagementMisuseRule(),
+              DebugLoggingRule(),
+              EnvSecretRule(),
+              RaspAuditRule(),
+              ScreenPrivacyRule(),
+              ObfuscationCheckRule(),
+              BadCertificateBypassRule(),
               BlocEmitRule(),
               BlocCloseRule(),
               BlocBuilderMissingBlocRule(),

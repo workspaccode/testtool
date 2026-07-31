@@ -11,11 +11,13 @@ import '../scanners/base/subprocess_runner.dart';
 import '../scanners/live_device/live_device_scanner.dart';
 import '../scanners/mast_apktool/apktool_scanner.dart';
 import '../scanners/mast_mobsf/mobsf_scanner.dart';
+import '../scanners/mast_permission/permission_crossref_scanner.dart';
 import '../scanners/host_audit/host_audit_scanner.dart';
 import '../scanners/project_manifest/project_manifest_scanner.dart';
 import '../scanners/registry.dart';
 import '../scanners/sast_dart_analyzer/dart_analyzer_scanner.dart';
 import '../scanners/sast_semgrep/semgrep_scanner.dart';
+import '../scanners/sca_license/license_check_scanner.dart';
 import '../scanners/sca_pubspec/sca_pubspec_scanner.dart';
 import '../scanners/uiux/uiux_scanner.dart';
 import 'paths.dart';
@@ -44,6 +46,7 @@ Future<void> configureDependencies() async {
 
   final registry = ScannerRegistry();
   registry.register(() => ScaPubspecScanner(getIt<OsvClient>()));
+  registry.register(() => LicenseCheckScanner());
   registry.register(() => DartAnalyzerScanner());
   registry.register(() => SemgrepScanner(getIt<SubprocessRunner>()));
   registry.register(() => ApktoolScanner(getIt<SubprocessRunner>()));
@@ -52,6 +55,7 @@ Future<void> configureDependencies() async {
   registry.register(() => UiUxScanner());
   registry.register(() => ProjectManifestScanner());
   registry.register(() => HostAuditScanner());
+  registry.register(() => PermissionCrossRefScanner());
   getIt.registerSingleton<ScannerRegistry>(registry);
 
   final bus = ProgressBus();

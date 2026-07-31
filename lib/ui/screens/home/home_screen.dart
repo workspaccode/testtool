@@ -8,9 +8,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
 
+import 'package:printing/printing.dart';
+
 import '../../../app.dart';
 import '../../../domain/models/scan_target.dart';
+import '../../../domain/models/vulnerability.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../reporting/exporters/pdf_exporter.dart';
 import '../../state/scan_providers.dart';
 import '../../theme/colors.dart';
 import '../../theme/tokens.dart';
@@ -418,46 +422,134 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ],
 
-                  // Recent Scans bar if latestResult available
+                  // Recent Scans bar & Unified Security Score if latestResult available
                   if (latestResult != null) ...[
                     const SizedBox(height: SecureappsTokens.space4),
-                    InkWell(
-                      onTap: () => context.push('/results'),
-                      borderRadius: BorderRadius.circular(SecureappsTokens.radiusMd),
-                      child: Container(
-                        padding: const EdgeInsets.all(SecureappsTokens.space3),
-                        decoration: BoxDecoration(
-                          color: cs.surface,
-                          borderRadius: BorderRadius.circular(SecureappsTokens.radiusMd),
-                          border: Border.all(color: SecureappsColors.purple500.withValues(alpha: 0.3)),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.history, size: 20, color: SecureappsColors.purple400),
-                            const SizedBox(width: SecureappsTokens.space3),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Latest Scan Results Available',
-                                    style: SecureappsTypography.labelMd(color: cs.onSurface),
-                                  ),
-                                  Text(
-                                    '${latestResult.findings.length} findings · Run ID ${latestResult.runId}',
-                                    style: SecureappsTypography.bodySm(color: cs.onSurfaceVariant),
-                                  ),
-                                ],
-                              ),
+                    Builder(
+                      builder: (context) {
+                        final c = latestResult.counts;
+                        final penalty = (c.critical * 25 + c.high * 15 + c.medium * 5 + c.low * 2);
+                        final score = (100 - penalty).clamp(0, 100);
+
+                        final scoreColor = score >= 80
+                            ? Colors.green
+                            : score >= 50
+                                ? Colors.orange
+                                : Colors.redAccent;
+
+                        final scaCount = latestResult.findings.where((f) => f.category == ScanCategory.sca).length;
+                        final sastCount = latestResult.findings.where((f) => f.category == ScanCategory.sast).length;
+                        final mastCount = latestResult.findings.where((f) => f.category == ScanCategory.mast).length;
+
+                        return InkWell(
+                          onTap: () => context.push('/results'),
+                          borderRadius: BorderRadius.circular(SecureappsTokens.radiusLg),
+                          child: Container(
+                            padding: const EdgeInsets.all(SecureappsTokens.space4),
+                            decoration: BoxDecoration(
+                              color: cs.surface,
+                              borderRadius: BorderRadius.circular(SecureappsTokens.radiusLg),
+                              border: Border.all(color: scoreColor.withValues(alpha: 0.4), width: 1.5),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: scoreColor.withValues(alpha: 0.08),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
                             ),
-                            TextButton.icon(
-                              onPressed: () => context.push('/results'),
-                              icon: const Icon(Icons.arrow_forward, size: 16),
-                              label: const Text('View Results'),
+                            child: Row(
+                              children: [
+                                // Circular Score Badge
+                                Container(
+                                  width: 56,
+                                  height: 56,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: scoreColor.withValues(alpha: 0.15),
+                                    border: Border.all(color: scoreColor, width: 2),
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      '$score',
+                                      style: SecureappsTypography.headingLg(color: scoreColor),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: SecureappsTokens.space4),
+
+                                // Summary Info
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Text(
+                                            'Unified Security Score',
+                                            style: SecureappsTypography.headingSm(color: cs.onSurface),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: scoreColor.withValues(alpha: 0.12),
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                            child: Text(
+                                              score >= 80 ? 'SECURE' : score >= 50 ? 'WARNING' : 'CRITICAL',
+                                              style: SecureappsTypography.labelSm(color: scoreColor),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Layers: SCA ($scaCount) · SAST ($sastCount) · MAST ($mastCount) · Total: ${latestResult.findings.length} findings',
+                                        style: SecureappsTypography.bodySm(color: cs.onSurfaceVariant),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+
+                                Row(
+                                  children: [
+                                    OutlinedButton.icon(
+                                      onPressed: () async {
+                                        try {
+                                          final pdfBytes = await PdfReportExporter.generate(latestResult);
+                                          await Printing.layoutPdf(
+                                            onLayout: (format) async => pdfBytes,
+                                            dynamicLayout: false,
+                                            name: 'SecureApps_Report_${latestResult.runId}',
+                                          );
+                                        } catch (e) {
+                                          if (context.mounted) {
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(
+                                                content: Text('Failed to generate PDF report: $e'),
+                                                backgroundColor: Colors.redAccent,
+                                              ),
+                                            );
+                                          }
+                                        }
+                                      },
+                                      icon: const Icon(Icons.picture_as_pdf, size: 16),
+                                      label: const Text('Export PDF'),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    TextButton.icon(
+                                      onPressed: () => context.push('/results'),
+                                      icon: const Icon(Icons.arrow_forward, size: 18),
+                                      label: const Text('View Report'),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ],

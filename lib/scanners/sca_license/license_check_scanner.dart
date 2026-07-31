@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -31,6 +30,7 @@ const _restrictiveLicenses = <String>{
 };
 
 /// Known permissive / no-concern licenses.
+// ignore: unused_element
 const _permissiveLicenses = <String>{
   'MIT',
   'BSD-2-Clause',
@@ -255,15 +255,25 @@ class LicenseCheckScanner implements Scanner {
 
     // Order matters: more specific first
     if (upper.contains('GNU AFFERO GENERAL PUBLIC LICENSE') &&
-        upper.contains('VERSION 3')) return 'AGPL-3.0';
+        upper.contains('VERSION 3')) {
+      return 'AGPL-3.0';
+    }
     if (upper.contains('GNU GENERAL PUBLIC LICENSE') &&
-        upper.contains('VERSION 3')) return 'GPL-3.0';
+        upper.contains('VERSION 3')) {
+      return 'GPL-3.0';
+    }
     if (upper.contains('GNU GENERAL PUBLIC LICENSE') &&
-        upper.contains('VERSION 2')) return 'GPL-2.0';
+        upper.contains('VERSION 2')) {
+      return 'GPL-2.0';
+    }
     if (upper.contains('GNU LESSER GENERAL PUBLIC LICENSE') &&
-        upper.contains('VERSION 3')) return 'LGPL-3.0';
+        upper.contains('VERSION 3')) {
+      return 'LGPL-3.0';
+    }
     if (upper.contains('GNU LESSER GENERAL PUBLIC LICENSE') &&
-        upper.contains('VERSION 2')) return 'LGPL-2.1';
+        upper.contains('VERSION 2')) {
+      return 'LGPL-2.1';
+    }
     if (upper.contains('APACHE LICENSE') && upper.contains('VERSION 2')) {
       return 'Apache-2.0';
     }
@@ -272,12 +282,18 @@ class LicenseCheckScanner implements Scanner {
     }
     if (upper.contains('BSD 3-CLAUSE') ||
         (upper.contains('REDISTRIBUTION AND USE') &&
-            upper.contains('NEITHER THE NAME'))) return 'BSD-3-Clause';
+            upper.contains('NEITHER THE NAME'))) {
+      return 'BSD-3-Clause';
+    }
     if (upper.contains('BSD 2-CLAUSE') ||
         (upper.contains('REDISTRIBUTION AND USE') &&
             !upper.contains('NEITHER THE NAME') &&
-            !upper.contains('MIT'))) return 'BSD-2-Clause';
-    if (upper.contains('ISC LICENSE')) return 'ISC';
+            !upper.contains('MIT'))) {
+      return 'BSD-2-Clause';
+    }
+    if (upper.contains('ISC LICENSE')) {
+      return 'ISC';
+    }
     if (upper.contains('THE UNLICENSE') || upper.contains('UNLICENSE')) {
       return 'Unlicense';
     }
@@ -287,7 +303,9 @@ class LicenseCheckScanner implements Scanner {
     if (upper.contains('MOZILLA PUBLIC LICENSE') && upper.contains('2.0')) {
       return 'MPL-2.0';
     }
-    if (upper.contains('BOOST SOFTWARE LICENSE')) return 'BSL-1.0';
+    if (upper.contains('BOOST SOFTWARE LICENSE')) {
+      return 'BSL-1.0';
+    }
 
     return null;
   }

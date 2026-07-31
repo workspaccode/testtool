@@ -54,6 +54,8 @@ dependencies:
   google_fonts: ^6.2.1
   flutter_markdown: ^0.7.4
   flutter_svg: ^2.0.16
+  pdf: ^3.11.1
+  printing: ^5.13.3
   webview_flutter: ^4.8.0
   vm_service: ^14.3.1
 
