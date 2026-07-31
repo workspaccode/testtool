@@ -51,6 +51,8 @@ dependencies:
   logger: ^2.5.0
 
   flex_color_scheme: ^8.0.2
+  google_fonts: ^6.2.1
+  flutter_markdown: ^0.7.4
   flutter_svg: ^2.0.16
   webview_flutter: ^4.8.0
   vm_service: ^14.3.1
@@ -79,8 +81,8 @@ flutter:
     - assets/icons/
 
 msix_config:
-  display_name: Vibeyard
-  publisher_display_name: Vibeyard
+  display_name: Secureapps
+  publisher_display_name: Secureapps
   identity_name: com.secureapps.app
   msix_version: 0.1.0.0
   logo_path: assets/icons/icon.png

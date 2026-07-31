@@ -12,7 +12,9 @@ import '../../../app.dart';
 import '../../../domain/models/scan_target.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../state/scan_providers.dart';
+import '../../theme/colors.dart';
 import '../../theme/tokens.dart';
+import '../../theme/typography.dart';
 import 'device_picker_dialog.dart';
 
 class _TargetOption {
@@ -75,7 +77,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       packageName: pick.packageName,
     );
     setState(() {
-      _lastPath = '${pick.serial} Â· ${pick.packageName}';
+      _lastPath = '${pick.serial} · ${pick.packageName}';
       _error = null;
     });
     ref.read(activeTargetProvider.notifier).state = target;
@@ -103,12 +105,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       final lock = File(p.join(path, 'pubspec.lock'));
       final spec = File(p.join(path, 'pubspec.yaml'));
       if (!await spec.exists()) {
-        setState(() => _error = 'Not a Flutter/Dart project â€” pubspec.yaml missing');
+        setState(() => _error = 'Not a Flutter/Dart project — pubspec.yaml missing');
         return;
       }
       if (!await lock.exists()) {
         setState(() => _error =
-            'pubspec.lock missing â€” run `flutter pub get` in the project first');
+            'pubspec.lock missing — run `flutter pub get` in the project first');
         return;
       }
       final target = SourceDirTarget(
@@ -144,12 +146,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         icon: Icon(option.icon, color: option.color, size: 48),
-        title: Text(option.title),
+        title: Text(option.title, style: SecureappsTypography.headingLg()),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(option.description, style: const TextStyle(fontSize: 14)),
+            Text(option.description, style: SecureappsTypography.bodyMd()),
             const SizedBox(height: 16),
             Wrap(
               spacing: 8,
@@ -162,7 +164,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
                 child: Text(
                   b,
-                  style: TextStyle(fontSize: 12, color: option.color),
+                  style: SecureappsTypography.labelSm(color: option.color),
                 ),
               )).toList(),
             ),
@@ -182,15 +184,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final cs = Theme.of(context).colorScheme;
+    final latestResult = ref.watch(latestResultProvider);
 
     const options = [
       _TargetOption(
         icon: Icons.folder_outlined,
-        color: Colors.blue,
+        color: SecureappsColors.purple500,
         title: 'Flutter Project Folder',
         subtitle: 'Source code scan (SCA + SAST + UI/UX)',
         description:
-            'Select the root folder of a Flutter app â€” the same directory that contains pubspec.yaml and pubspec.lock. '
+            'Select the root folder of a Flutter app — the same directory that contains pubspec.yaml and pubspec.lock. '
             'The scanner will analyze dependencies (SCA), source code patterns (SAST), and layout/accessibility heuristics (UI/UX). '
             '\n\nMake sure you ran flutter pub get before scanning.',
         badges: ['pubspec.yaml', 'pubspec.lock', 'lib/', '.dart files'],
@@ -199,7 +202,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         icon: Icons.android,
         color: Colors.green,
         title: 'APK / AAB / IPA File',
-        subtitle: 'Binary scan (MAST â€” MobSF + APK metadata)',
+        subtitle: 'Binary scan (MAST — MobSF + APK metadata)',
         description:
             'Select a compiled Android APK, Android App Bundle (AAB), or iOS IPA file. '
             'The scanner will inspect the binary for manifest misconfigurations, signature issues, and run a full MobSF static analysis. '
@@ -208,31 +211,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       _TargetOption(
         icon: Icons.cloud_outlined,
-        color: Colors.purple,
+        color: Colors.blueAccent,
         title: 'Git Repository URL',
         subtitle: 'Clone + scan (coming soon)',
         description:
             'Paste a Git URL to clone the repository into a temporary folder and scan it automatically. '
-            'Supports public repos and private repos with SSH key or HTTPS token. '
-            '\n\nComing in a future release.',
+            'Supports public repos and private repos with SSH key or HTTPS token.',
         badges: ['https://...', 'git@github.com:...', 'branch/tag support'],
       ),
       _TargetOption(
         icon: Icons.usb_outlined,
-        color: Colors.orange,
+        color: Colors.orangeAccent,
         title: 'Live Android Device',
         subtitle: 'ADB pull + scan (MAST pipeline)',
         description:
             'Connect an Android device via USB with USB debugging enabled. '
-            'The scanner will list installed apps, pull the APK from the device, and run the full MAST pipeline (APK metadata + MobSF). '
-            '\n\nRequires adb on your PATH. Install via: winget install Google.PlatformTools',
+            'The scanner will list installed apps, pull the APK from the device, and run the full MAST pipeline (APK metadata + MobSF).',
         badges: ['USB debugging', 'adb required', 'no root needed'],
       ),
     ];
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Secureapps'),
+        title: Row(
+          children: [
+            const Icon(Icons.shield_outlined, size: 24, color: SecureappsColors.purple400),
+            const SizedBox(width: 8),
+            Text('Secureapps', style: SecureappsTypography.headingLg()),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: 'Toggle locale',
@@ -260,20 +267,43 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.all(SecureappsTokens.spaceLg),
+        padding: const EdgeInsets.all(SecureappsTokens.contentPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              l10n.homeTitle,
-              style: Theme.of(context).textTheme.headlineMedium,
+            // Hero Section
+            Container(
+              padding: const EdgeInsets.all(SecureappsTokens.space6),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    SecureappsColors.purple900.withValues(alpha: 0.25),
+                    cs.surface,
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(SecureappsTokens.radiusLg),
+                border: Border.all(color: SecureappsColors.purple600.withValues(alpha: 0.2)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.homeTitle,
+                    style: SecureappsTypography.headingXl(color: cs.onSurface),
+                  ),
+                  const SizedBox(height: SecureappsTokens.space2),
+                  Text(
+                    l10n.homeSubtitle,
+                    style: SecureappsTypography.bodyLg(color: cs.onSurfaceVariant),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: SecureappsTokens.spaceSm),
-            Text(
-              l10n.homeSubtitle,
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: SecureappsTokens.spaceLg),
+            const SizedBox(height: SecureappsTokens.space6),
+
+            // Target Cards Grid & Drop zone
             Expanded(
               child: Column(
                 children: [
@@ -284,9 +314,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       child: GridView.count(
                         controller: _scrollController,
                         crossAxisCount: 2,
-                        mainAxisSpacing: SecureappsTokens.spaceMd,
-                        crossAxisSpacing: SecureappsTokens.spaceMd,
-                        childAspectRatio: 1.3,
+                        mainAxisSpacing: SecureappsTokens.space4,
+                        crossAxisSpacing: SecureappsTokens.space4,
+                        childAspectRatio: 1.35,
                         children: options.map((opt) {
                           final isPrimary = opt.icon == Icons.folder_outlined || opt.icon == Icons.android;
                           return _HoverableTargetCard(
@@ -308,7 +338,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: SecureappsTokens.spaceMd),
+                  const SizedBox(height: SecureappsTokens.space4),
+
+                  // Drop zone
                   DropTarget(
                     onDragEntered: (_) => setState(() => _dragOver = true),
                     onDragExited: (_) => setState(() => _dragOver = false),
@@ -320,18 +352,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     },
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
-                      height: 80,
+                      height: 90,
                       decoration: BoxDecoration(
                         border: Border.all(
                           color: _dragOver
-                              ? cs.primary
-                              : cs.outlineVariant,
+                              ? SecureappsColors.purple500
+                              : cs.outlineVariant.withValues(alpha: 0.5),
                           width: _dragOver ? 2 : 1,
                         ),
-                        borderRadius: BorderRadius.circular(SecureappsTokens.radiusMd),
+                        borderRadius: BorderRadius.circular(SecureappsTokens.radiusLg),
                         color: _dragOver
-                            ? cs.primaryContainer.withValues(alpha: 0.2)
-                            : cs.surfaceContainerHighest.withValues(alpha: 0.3),
+                            ? SecureappsColors.purple500.withValues(alpha: 0.15)
+                            : cs.surface,
                       ),
                       child: Center(
                         child: Row(
@@ -340,34 +372,92 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             Icon(
                               Icons.cloud_upload_outlined,
                               size: 32,
-                              color: cs.primary,
+                              color: SecureappsColors.purple400,
                             ),
-                            const SizedBox(width: SecureappsTokens.spaceSm),
-                            Text(
-                              _dragOver ? 'Drop to scan' : l10n.dropZoneHint,
-                              style: Theme.of(context).textTheme.bodyMedium,
+                            const SizedBox(width: SecureappsTokens.space3),
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _dragOver ? 'Drop file or folder to start scan' : l10n.dropZoneHint,
+                                  style: SecureappsTypography.headingSm(color: cs.onSurface),
+                                ),
+                                Text(
+                                  'Supports Flutter root directories, .apk, .aab, and .ipa files',
+                                  style: SecureappsTypography.bodySm(color: cs.onSurfaceVariant),
+                                ),
+                              ],
                             ),
                           ],
                         ),
                       ),
                     ),
                   ),
+
+                  // Last scanned path / Errors
                   if (_lastPath != null) ...[
-                    const SizedBox(height: SecureappsTokens.spaceSm),
+                    const SizedBox(height: SecureappsTokens.space2),
                     Container(
-                      padding: const EdgeInsets.all(SecureappsTokens.spaceSm),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         color: cs.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(SecureappsTokens.radiusSm),
                       ),
-                      child: SelectableText(_lastPath!, style: const TextStyle(fontSize: 12)),
+                      child: SelectableText(
+                        _lastPath!,
+                        style: SecureappsTypography.codeSm(color: cs.onSurfaceVariant),
+                      ),
                     ),
                   ],
                   if (_error != null) ...[
-                    const SizedBox(height: SecureappsTokens.spaceSm),
+                    const SizedBox(height: SecureappsTokens.space2),
                     Text(
                       _error!,
-                      style: TextStyle(color: cs.error),
+                      style: SecureappsTypography.bodySm(color: cs.error),
+                    ),
+                  ],
+
+                  // Recent Scans bar if latestResult available
+                  if (latestResult != null) ...[
+                    const SizedBox(height: SecureappsTokens.space4),
+                    InkWell(
+                      onTap: () => context.push('/results'),
+                      borderRadius: BorderRadius.circular(SecureappsTokens.radiusMd),
+                      child: Container(
+                        padding: const EdgeInsets.all(SecureappsTokens.space3),
+                        decoration: BoxDecoration(
+                          color: cs.surface,
+                          borderRadius: BorderRadius.circular(SecureappsTokens.radiusMd),
+                          border: Border.all(color: SecureappsColors.purple500.withValues(alpha: 0.3)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.history, size: 20, color: SecureappsColors.purple400),
+                            const SizedBox(width: SecureappsTokens.space3),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Latest Scan Results Available',
+                                    style: SecureappsTypography.labelMd(color: cs.onSurface),
+                                  ),
+                                  Text(
+                                    '${latestResult.findings.length} findings · Run ID ${latestResult.runId}',
+                                    style: SecureappsTypography.bodySm(color: cs.onSurfaceVariant),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed: () => context.push('/results'),
+                              icon: const Icon(Icons.arrow_forward, size: 16),
+                              label: const Text('View Results'),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ],
@@ -414,38 +504,48 @@ class _HoverableTargetCardState extends State<_HoverableTargetCard> {
           curve: Curves.easeOut,
           transform: Matrix4.diagonal3Values(_isHovered ? 1.02 : 1.0, _isHovered ? 1.02 : 1.0, 1.0),
           transformAlignment: Alignment.center,
-          padding: const EdgeInsets.all(SecureappsTokens.spaceMd),
+          padding: const EdgeInsets.all(SecureappsTokens.space4),
           decoration: BoxDecoration(
             border: Border.all(
               color: opt.color.withValues(alpha: _isHovered ? 0.7 : 0.3),
               width: _isHovered ? 1.5 : 1.0,
             ),
             borderRadius: BorderRadius.circular(SecureappsTokens.radiusLg),
-            color: opt.color.withValues(alpha: _isHovered ? 0.12 : 0.06),
+            color: _isHovered ? opt.color.withValues(alpha: 0.12) : cs.surface,
             boxShadow: _isHovered
                 ? [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 8,
+                      color: Colors.black.withValues(alpha: 0.1),
+                      blurRadius: 10,
                       offset: const Offset(0, 4),
                     )
                   ]
-                : [],
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    )
+                  ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(opt.icon, color: opt.color, size: 32),
-                  const SizedBox(width: SecureappsTokens.spaceSm),
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: opt.color.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(SecureappsTokens.radiusSm),
+                    ),
+                    child: Icon(opt.icon, color: opt.color, size: 24),
+                  ),
+                  const SizedBox(width: SecureappsTokens.space3),
                   Expanded(
                     child: Text(
                       opt.title,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: opt.color,
-                            fontWeight: FontWeight.bold,
-                          ),
+                      style: SecureappsTypography.headingSm(color: opt.color),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -454,12 +554,12 @@ class _HoverableTargetCardState extends State<_HoverableTargetCard> {
                     Icon(Icons.info_outline, size: 18, color: cs.onSurfaceVariant),
                 ],
               ),
-              const SizedBox(height: SecureappsTokens.spaceSm),
+              const SizedBox(height: SecureappsTokens.space2),
               Text(
                 opt.subtitle,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: cs.onSurfaceVariant,
-                    ),
+                style: SecureappsTypography.bodySm(color: cs.onSurfaceVariant),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
               const Spacer(),
               Wrap(
@@ -473,11 +573,7 @@ class _HoverableTargetCardState extends State<_HoverableTargetCard> {
                       ),
                       child: Text(
                         b,
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: opt.color,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        style: SecureappsTypography.labelSm(color: opt.color),
                       ),
                     )).toList(),
               ),
@@ -488,4 +584,3 @@ class _HoverableTargetCardState extends State<_HoverableTargetCard> {
     );
   }
 }
-

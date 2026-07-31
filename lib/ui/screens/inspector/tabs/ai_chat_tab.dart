@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../domain/models/scan_target.dart';
 import '../../../state/ai_providers.dart';
+import '../../../state/scan_providers.dart';
 import 'ai_chat/chat_settings_drawer.dart';
 import 'ai_chat/message_bubble.dart';
 
@@ -187,7 +189,7 @@ class _AiChatTabState extends ConsumerState<AiChatTab> {
     );
   }
 
-  void _send() {
+  Future<void> _send() async {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
     _controller.clear();
@@ -196,7 +198,22 @@ class _AiChatTabState extends ConsumerState<AiChatTab> {
     final errorCtx = ref.read(errorContextProvider);
     final projectCtx = ref.read(projectContextProvider);
 
+    // Resolve project path if active target is sourceDir
+    String? projectPath;
+    final activeTarget = ref.read(activeTargetProvider);
+    if (activeTarget is SourceDirTarget) {
+      projectPath = activeTarget.absolutePath;
+    }
+
+    setState(() => _isLoading = true);
+
+    // Auto-read local skills and instructions (.claude/skills, .claudecode, .opencode, .gemini_instructions)
+    final localRules = await service.readLocalSkillsAndInstructions(projectPath);
+
     final system = StringBuffer('You are a Flutter/Dart security expert assistant.');
+    if (localRules.isNotEmpty) {
+      system.write('\n\nUse the following local project rules, skills, and coding instructions to guide your response:\n$localRules');
+    }
     if (projectCtx != null) {
       system.write('\n\nCurrent project context:\n$projectCtx');
     }
@@ -204,7 +221,6 @@ class _AiChatTabState extends ConsumerState<AiChatTab> {
       system.write('\n\nCurrent error to fix:\n$errorCtx');
     }
 
-    setState(() => _isLoading = true);
     _streamSub = service.streamMessage(text, systemPrompt: system.toString())
         .listen(null, onDone: () {
       if (mounted) setState(() => _isLoading = false);

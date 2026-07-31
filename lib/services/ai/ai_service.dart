@@ -153,6 +153,83 @@ class AiService {
     _messageController.add(assistantMsg);
   }
 
+  // ── Local skills and instructions auto-loader ──
+  Future<String> readLocalSkillsAndInstructions(String? projectPath) async {
+    final buf = StringBuffer();
+    final dirsToCheck = <String>[];
+    
+    if (projectPath != null && projectPath.isNotEmpty) {
+      dirsToCheck.add(projectPath);
+    }
+    dirsToCheck.add(Directory.current.path);
+    
+    final uniqueDirs = dirsToCheck.toSet().toList();
+    
+    for (final dirPath in uniqueDirs) {
+      final dir = Directory(dirPath);
+      if (!await dir.exists()) continue;
+      
+      // 1. Check for .claude/skills/ directory
+      final skillsDir = Directory(p.join(dir.path, '.claude', 'skills'));
+      if (await skillsDir.exists()) {
+        try {
+          final files = skillsDir.listSync();
+          for (final entity in files) {
+            if (entity is File && entity.path.endsWith('.md')) {
+              final content = await entity.readAsString();
+              buf.writeln('=== Skill / Rule: ${p.basename(entity.path)} ===');
+              buf.writeln(content);
+              buf.writeln();
+            }
+          }
+        } catch (e) {
+          log.w('Failed to read skills from ${skillsDir.path}: $e');
+        }
+      }
+      
+      // 2. Check for .claudecode instruction/rule file in root
+      final claudecodeFile = File(p.join(dir.path, '.claudecode'));
+      if (await claudecodeFile.exists()) {
+        try {
+          final content = await claudecodeFile.readAsString();
+          buf.writeln('=== System Rule: .claudecode ===');
+          buf.writeln(content);
+          buf.writeln();
+        } catch (e) {
+          log.w('Failed to read .claudecode from ${dir.path}: $e');
+        }
+      }
+      
+      // 3. Check for .opencode / opencode instruction/rule files
+      final opencodeFile = File(p.join(dir.path, '.opencode'));
+      if (await opencodeFile.exists()) {
+        try {
+          final content = await opencodeFile.readAsString();
+          buf.writeln('=== System Rule: .opencode ===');
+          buf.writeln(content);
+          buf.writeln();
+        } catch (e) {
+          log.w('Failed to read .opencode from ${dir.path}: $e');
+        }
+      }
+
+      // 4. Check for gemini custom instruction files
+      final geminiFile = File(p.join(dir.path, '.gemini_instructions'));
+      if (await geminiFile.exists()) {
+        try {
+          final content = await geminiFile.readAsString();
+          buf.writeln('=== System Rule: .gemini_instructions ===');
+          buf.writeln(content);
+          buf.writeln();
+        } catch (e) {
+          log.w('Failed to read .gemini_instructions from ${dir.path}: $e');
+        }
+      }
+    }
+    
+    return buf.toString();
+  }
+
   // ── File context: read current project files ──
   Future<String> readFileContext(String filePath) async {
     try {

@@ -111,7 +111,8 @@ class CliAgent {
         continue;
       }
 
-      await _ask(trimmed, systemPrompt: _buildSystemPrompt());
+      final prompt = await _buildSystemPromptAsync();
+      await _ask(trimmed, systemPrompt: prompt);
     }
   }
 
@@ -124,7 +125,8 @@ class CliAgent {
       return;
     }
 
-    await _ask(query, systemPrompt: _buildSystemPrompt());
+    final prompt = await _buildSystemPromptAsync();
+    await _ask(query, systemPrompt: prompt);
   }
 
   // ── Core ask method ──
@@ -219,9 +221,70 @@ class CliAgent {
     print('  {"type": "gemini", "apiKey": "your-key", "model": "gemini-2.0-flash"}');
   }
 
-  String _buildSystemPrompt() {
+  Future<String> _readLocalSkills() async {
+    final buf = StringBuffer();
+    final dir = Directory.current;
+    
+    // 1. Check for .claude/skills/ directory
+    final skillsDir = Directory('${dir.path}/.claude/skills');
+    if (await skillsDir.exists()) {
+      try {
+        final files = skillsDir.listSync();
+        for (final entity in files) {
+          if (entity is File && entity.path.endsWith('.md')) {
+            final content = await entity.readAsString();
+            buf.writeln('=== Skill / Rule: ${entity.path.split("/").last} ===');
+            buf.writeln(content);
+            buf.writeln();
+          }
+        }
+      } catch (_) {}
+    }
+    
+    // 2. Check for .claudecode
+    final claudecodeFile = File('${dir.path}/.claudecode');
+    if (await claudecodeFile.exists()) {
+      try {
+        buf.writeln('=== System Rule: .claudecode ===');
+        buf.writeln(await claudecodeFile.readAsString());
+        buf.writeln();
+      } catch (_) {}
+    }
+    
+    // 3. Check for .opencode
+    final opencodeFile = File('${dir.path}/.opencode');
+    if (await opencodeFile.exists()) {
+      try {
+        buf.writeln('=== System Rule: .opencode ===');
+        buf.writeln(await opencodeFile.readAsString());
+        buf.writeln();
+      } catch (_) {}
+    }
+
+    // 4. Check for .gemini_instructions
+    final geminiFile = File('${dir.path}/.gemini_instructions');
+    if (await geminiFile.exists()) {
+      try {
+        buf.writeln('=== System Rule: .gemini_instructions ===');
+        buf.writeln(await geminiFile.readAsString());
+        buf.writeln();
+      } catch (_) {}
+    }
+    
+    return buf.toString();
+  }
+
+  Future<String> _buildSystemPromptAsync() async {
     final context = CliContext.gather();
+    
+    // Auto-read local skills and instructions
+    final localRules = await _readLocalSkills();
+    final skillsPart = localRules.isNotEmpty
+        ? '\n\nLOCAL GUIDELINES, RULES & SKILLS CONTEXT:\n$localRules'
+        : '';
+
     return '''You are a security and development assistant integrated into SecureApps, an AI-powered security scanner. You help developers understand vulnerabilities, fix code issues, and improve app security.
+$skillsPart
 
 Current project context:
 $context

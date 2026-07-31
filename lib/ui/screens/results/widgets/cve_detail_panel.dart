@@ -5,7 +5,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../domain/models/vulnerability.dart';
 import '../../../state/ai_providers.dart';
-import 'severity_chip.dart';
+import '../../../theme/typography.dart';
+import '../../../widgets/code_block.dart';
+import '../../../widgets/severity_badge.dart';
 
 class CveDetailPanel extends ConsumerStatefulWidget {
   const CveDetailPanel({super.key, required this.finding});
@@ -94,12 +96,12 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
           children: [
             Row(
               children: [
-                SeverityChip(severity: finding.severity),
+                SeverityBadge(severity: finding.severity),
                 const SizedBox(width: 8),
                 if (finding.cvssScore != null)
                   Text(
                     'CVSS ${finding.cvssScore!.toStringAsFixed(1)}',
-                    style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+                    style: SecureappsTypography.codeSm(color: scheme.onSurfaceVariant),
                   ),
                 const Spacer(),
                 IconButton(
@@ -130,12 +132,15 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
                     );
                   },
                 ),
-                Text(
-                  finding.ruleId,
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontFamily: 'monospace',
-                    fontSize: 12,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    finding.ruleId,
+                    style: SecureappsTypography.codeSm(color: scheme.onSurfaceVariant),
                   ),
                 ),
               ],
@@ -143,7 +148,7 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
             const SizedBox(height: 12),
             SelectableText(
               finding.title,
-              style: Theme.of(context).textTheme.headlineSmall,
+              style: SecureappsTypography.headingLg(color: scheme.onSurface),
             ),
             const SizedBox(height: 16),
             if (finding.affectedPackage != null) _packageBox(context),
@@ -152,19 +157,12 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
             _section(context, 'Description', finding.description),
             if (finding.evidence?.snippet != null) ...[
               const SizedBox(height: 16),
-              Text('Evidence', style: Theme.of(context).textTheme.titleMedium),
+              Text('Evidence', style: SecureappsTypography.headingSm(color: scheme.onSurface)),
               const SizedBox(height: 6),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: SelectableText(
-                  finding.evidence!.snippet!,
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-                ),
+              CodeBlock(
+                code: finding.evidence!.snippet!,
+                title: finding.location?.filePath,
+                startLineNumber: finding.location?.startLine ?? 1,
               ),
             ],
             if (finding.remediation != null) ...[

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 
 import '../../../../../services/ai/ai_models.dart';
 
@@ -37,13 +38,27 @@ class MessageBubble extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    message.content,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: isUser ? cs.onPrimaryContainer : cs.onSurface,
+                  if (isUser)
+                    Text(
+                      message.content,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: cs.onPrimaryContainer,
+                      ),
+                    )
+                  else
+                    MarkdownBody(
+                      data: message.content,
+                      selectable: true,
+                      styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
+                        p: TextStyle(fontSize: 14, color: cs.onSurface),
+                        code: TextStyle(
+                          backgroundColor: cs.surface,
+                          fontFamily: 'monospace',
+                          fontSize: 12,
+                        ),
+                      ),
                     ),
-                  ),
                   if (message.timestamp != null) ...[
                     const SizedBox(height: 4),
                     Text(
