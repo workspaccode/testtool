@@ -12,6 +12,7 @@ import 'package:printing/printing.dart';
 
 import '../../../app.dart';
 import '../../../domain/models/scan_target.dart';
+import '../../../domain/models/scan_result.dart';
 import '../../../domain/models/vulnerability.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../reporting/exporters/pdf_exporter.dart';
@@ -256,7 +257,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           IconButton(
             tooltip: 'Toggle theme',
-            icon: const Icon(Icons.brightness_6),
+            icon: const Icon(Icons.brightness_6, semanticLabel: 'Toggle theme'),
             onPressed: () {
               final cur = ref.read(themeModeProvider);
               ref.read(themeModeProvider.notifier).state =
@@ -265,7 +266,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           IconButton(
             tooltip: 'Settings',
-            icon: const Icon(Icons.settings),
+            icon: const Icon(Icons.settings, semanticLabel: 'Settings'),
             onPressed: () => context.push('/settings'),
           ),
         ],
@@ -437,9 +438,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 ? Colors.orange
                                 : Colors.redAccent;
 
+                        final activeEngines = latestResult.outcomes.where((o) => o.status != ScannerStatus.skipped).length;
+                        final skippedEngines = latestResult.outcomes.where((o) => o.status == ScannerStatus.skipped).length;
+
                         final scaCount = latestResult.findings.where((f) => f.category == ScanCategory.sca).length;
                         final sastCount = latestResult.findings.where((f) => f.category == ScanCategory.sast).length;
                         final mastCount = latestResult.findings.where((f) => f.category == ScanCategory.mast).length;
+                        final dastCount = latestResult.findings.where((f) => f.category == ScanCategory.dast).length;
 
                         return InkWell(
                           onTap: () => context.push('/results'),
@@ -501,11 +506,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                               style: SecureappsTypography.labelSm(color: scoreColor),
                                             ),
                                           ),
+                                          if (skippedEngines > 0) ...[
+                                            const SizedBox(width: 6),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: Colors.amber.withValues(alpha: 0.15),
+                                                borderRadius: BorderRadius.circular(8),
+                                                border: Border.all(color: Colors.amber, width: 0.8),
+                                              ),
+                                              child: Text(
+                                                'Partial ($activeEngines/10 engines)',
+                                                style: SecureappsTypography.labelSm(color: Colors.amber.shade900),
+                                              ),
+                                            ),
+                                          ],
                                         ],
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        'Layers: SCA ($scaCount) · SAST ($sastCount) · MAST ($mastCount) · Total: ${latestResult.findings.length} findings',
+                                        'Layers: SCA ($scaCount) · SAST ($sastCount) · MAST ($mastCount) · DAST ($dastCount) · Total: ${latestResult.findings.length} findings',
                                         style: SecureappsTypography.bodySm(color: cs.onSurfaceVariant),
                                       ),
                                     ],

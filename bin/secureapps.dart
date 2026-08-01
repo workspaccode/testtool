@@ -1,9 +1,14 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:secureapps/core/di.dart';
 import 'package:secureapps/domain/models/scan_target.dart';
 import 'package:secureapps/domain/models/vulnerability.dart';
 import 'package:secureapps/orchestrator/scan_orchestrator.dart';
+import 'package:secureapps/reporting/exporters/html_exporter.dart';
+import 'package:secureapps/reporting/exporters/json_exporter.dart';
+import 'package:secureapps/reporting/exporters/pdf_exporter.dart';
+import 'package:secureapps/reporting/exporters/sarif_exporter.dart';
 import 'package:secureapps/cli/cli_agent.dart';
 
 void main(List<String> args) async {
@@ -12,7 +17,7 @@ void main(List<String> args) async {
     return;
   }
 
-  // CI/CD Scan Mode: e.g. dart run bin/secureapps.dart scan --target=. --fail-below=70
+  // CI/CD Scan Mode: e.g. dart run bin/secureapps.dart scan --target=. --fail-below=70 --format=sarif --out=results.sarif
   if (args.isNotEmpty && (args.first == 'scan' || args.any((a) => a.startsWith('--fail-below')))) {
     await _runCiScan(args);
     return;
@@ -46,9 +51,13 @@ Usage:
 CI/CD Scan Options:
   --target=<path>        Path to Flutter project root (default: .)
   --fail-below=<score>   Exit code 1 if Security Score is below threshold (0-100)
+  --format=<format>      Export format: json | html | sarif | pdf (default: none)
+  --out=<path>           Output file path for exported report
 
 Examples:
   dart run bin/secureapps.dart scan --target=. --fail-below=70
+  dart run bin/secureapps.dart scan --target=. --format=sarif --out=results.sarif
+  dart run bin/secureapps.dart scan --target=. --format=html --out=report.html
 ''');
 }
 
@@ -59,12 +68,18 @@ Future<void> _runCiScan(List<String> args) async {
 
   String targetPath = '.';
   int failThreshold = 0;
+  String? format;
+  String? outPath;
 
   for (final arg in args) {
     if (arg.startsWith('--target=')) {
       targetPath = arg.substring('--target='.length);
     } else if (arg.startsWith('--fail-below=')) {
       failThreshold = int.tryParse(arg.substring('--fail-below='.length)) ?? 0;
+    } else if (arg.startsWith('--format=')) {
+      format = arg.substring('--format='.length).toLowerCase();
+    } else if (arg.startsWith('--out=')) {
+      outPath = arg.substring('--out='.length);
     }
   }
 
@@ -93,6 +108,26 @@ Future<void> _runCiScan(List<String> args) async {
   final scaCount = result.findings.where((f) => f.category == ScanCategory.sca).length;
   final sastCount = result.findings.where((f) => f.category == ScanCategory.sast).length;
   final mastCount = result.findings.where((f) => f.category == ScanCategory.mast).length;
+
+  // Export report file if --format and --out are specified
+  if (format != null && outPath != null) {
+    final outFile = File(outPath);
+    // ignore: avoid_print
+    print('[secureapps-ci] Exporting report as $format to ${outFile.path}...');
+    switch (format) {
+      case 'json':
+        await outFile.writeAsString(jsonEncode(JsonExporter.export(result)));
+      case 'html':
+        await outFile.writeAsString(HtmlExporter.export(result));
+      case 'sarif':
+        await outFile.writeAsString(jsonEncode(SarifExporter.export(result)));
+      case 'pdf':
+        final pdfBytes = await PdfReportExporter.generate(result);
+        await outFile.writeAsBytes(pdfBytes);
+      default:
+        stderr.writeln('[secureapps-ci] Warning: Unsupported export format "$format". Supported: json, html, sarif, pdf');
+    }
+  }
 
   // ignore: avoid_print
   print('''

@@ -633,6 +633,27 @@ final _ruleExplanations = <String, Map<String, dynamic>>{
     'remediation': 'Remove badCertificateCallback or return false in release builds.',
     'references': ['https://cwe.mitre.org/data/definitions/295.html'],
   },
+  'VBY-DAST-001': {
+    'ruleId': 'VBY-DAST-001',
+    'title': 'Server-Side TLS & Transport Security Configuration Probe',
+    'threat': 'Live network probe discovered target API endpoint accepting weak TLS handshakes or missing transport security controls.',
+    'severity': 'high',
+    'remediation': 'Enforce TLS 1.3 and pin backend certificates in the Flutter network client.',
+  },
+  'VBY-DAST-002': {
+    'ruleId': 'VBY-DAST-002',
+    'title': 'Unencrypted HTTP Endpoint in Active Use',
+    'threat': 'Live DAST probe confirmed active network traffic is transmitted over unencrypted HTTP.',
+    'severity': 'high',
+    'remediation': 'Migrate all backend communication to HTTPS.',
+  },
+  'VBY-DAST-003': {
+    'ruleId': 'VBY-DAST-003',
+    'title': 'Missing HSTS (Strict-Transport-Security) Header',
+    'threat': 'Live DAST probe confirmed server response headers miss HSTS enforcement.',
+    'severity': 'low',
+    'remediation': 'Add Strict-Transport-Security: max-age=31536000 header on the backend server.',
+  },
 };
 
 // ---------- Fix suggestion generator ----------

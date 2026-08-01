@@ -1,5 +1,5 @@
 import 'package:get_it/get_it.dart';
-import 'package:hive_ce_flutter/adapters.dart';
+import 'package:hive_ce/hive.dart';
 
 import '../data/adb/adb_client.dart';
 import '../data/osv/osv_cache.dart';
@@ -12,6 +12,7 @@ import '../scanners/live_device/live_device_scanner.dart';
 import '../scanners/mast_apktool/apktool_scanner.dart';
 import '../scanners/mast_mobsf/mobsf_scanner.dart';
 import '../scanners/mast_permission/permission_crossref_scanner.dart';
+import '../scanners/dast_network/network_security_prober_scanner.dart';
 import '../scanners/host_audit/host_audit_scanner.dart';
 import '../scanners/project_manifest/project_manifest_scanner.dart';
 import '../scanners/registry.dart';
@@ -28,8 +29,21 @@ Future<void> configureDependencies() async {
   final paths = await AppPaths.init();
   getIt.registerSingleton<AppPaths>(paths);
 
-  await Hive.initFlutter(paths.cache.path);
-  final cache = await OsvCache.open();
+  Hive.init(paths.cache.path);
+  OsvCache cache;
+  try {
+    cache = await OsvCache.open();
+  } catch (_) {
+    // First failure: use Hive's own API to safely close handles then delete.
+    try {
+      await Hive.deleteBoxFromDisk(OsvCache.boxName);
+      cache = await OsvCache.open();
+    } catch (_) {
+      // Final fallback: the box file is locked by another OS process.
+      // Open a fresh box with a unique name so the app always starts.
+      cache = await OsvCache.openFresh();
+    }
+  }
   getIt.registerSingleton<OsvCache>(cache);
 
   final osv = OsvClient(cache: cache);
@@ -56,6 +70,7 @@ Future<void> configureDependencies() async {
   registry.register(() => ProjectManifestScanner());
   registry.register(() => HostAuditScanner());
   registry.register(() => PermissionCrossRefScanner());
+  registry.register(() => NetworkSecurityProberScanner());
   getIt.registerSingleton<ScannerRegistry>(registry);
 
   final bus = ProgressBus();

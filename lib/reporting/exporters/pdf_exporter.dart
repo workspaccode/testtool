@@ -163,6 +163,12 @@ class PdfReportExporter {
                 PdfReportTheme.lowColor,
               ),
               _buildLayerBar(
+                'DAST (Dynamic Network & TLS Probing)',
+                findings.where((f) => f.category == ScanCategory.dast).length,
+                findings.length,
+                PdfReportTheme.highColor,
+              ),
+              _buildLayerBar(
                 'License & Compliance',
                 findings.where((f) => f.category == ScanCategory.sca && f.ruleId.contains('LIC')).length,
                 findings.length,
@@ -231,15 +237,39 @@ class PdfReportExporter {
                 padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 margin: const pw.EdgeInsets.only(top: 10, bottom: 4),
                 decoration: pw.BoxDecoration(
-                  color: PdfReportTheme.purple100,
+                  color: outcome.status == ScannerStatus.skipped ? PdfReportTheme.slate100 : PdfReportTheme.purple100,
                   borderRadius: pw.BorderRadius.circular(4),
                 ),
-                child: pw.Text(
-                  '${outcome.scannerName} — ${outcome.status.name.toUpperCase()} (${outcome.findingsCount} findings)',
-                  style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfReportTheme.purple900),
+                child: pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text(
+                      '${outcome.scannerName} — ${outcome.status.name.toUpperCase()} (${outcome.status == ScannerStatus.skipped ? (outcome.errorMessage ?? 'Tool unavailable') : '${scannerFindings.length} findings'})',
+                      style: pw.TextStyle(
+                        fontSize: 10,
+                        fontWeight: pw.FontWeight.bold,
+                        color: outcome.status == ScannerStatus.skipped ? PdfReportTheme.slate700 : PdfReportTheme.purple900,
+                      ),
+                    ),
+                    if (outcome.status == ScannerStatus.skipped)
+                      pw.Text('CONDITIONAL', style: pw.TextStyle(fontSize: 8, color: PdfReportTheme.slate500)),
+                  ],
                 ),
               ),
             );
+
+            if (outcome.status == ScannerStatus.skipped) {
+              widgets.add(
+                pw.Padding(
+                  padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                  child: pw.Text(
+                    'Skipped: ${outcome.errorMessage ?? 'External dependency not detected in environment.'}',
+                    style: const pw.TextStyle(fontSize: 8, color: PdfReportTheme.slate500),
+                  ),
+                ),
+              );
+              continue;
+            }
 
             if (scannerFindings.isEmpty) {
               widgets.add(

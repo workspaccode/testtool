@@ -299,7 +299,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       leading: Icon(ok ? Icons.check_circle : Icons.cancel,
           color: ok ? Colors.green : Colors.redAccent),
       title: Text(c.label),
-      subtitle: Text(ok ? 'Found on PATH' : 'Missing â€” install: ${c.install}'),
+      subtitle: Text(ok ? 'Found on PATH' : 'Missing — install: ${c.install}'),
       trailing: ok
           ? null
           : IconButton(

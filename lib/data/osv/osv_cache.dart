@@ -7,10 +7,20 @@ class OsvCache {
   final Box<String> _box;
 
   static const _ttlMs = 24 * 60 * 60 * 1000;
-  static const _boxName = 'osv_cache_v1';
+
+  /// Public so callers can pass it to [Hive.deleteBoxFromDisk].
+  static const boxName = 'osv_cache_v1';
 
   static Future<OsvCache> open() async {
-    final box = await Hive.openBox<String>(_boxName);
+    final box = await Hive.openBox<String>(boxName);
+    return OsvCache(box);
+  }
+
+  /// Opens a uniquely-named fresh box — used as a last-resort fallback when
+  /// [boxName] is still locked by another OS process.
+  static Future<OsvCache> openFresh() async {
+    final ts = DateTime.now().millisecondsSinceEpoch;
+    final box = await Hive.openBox<String>('${boxName}_$ts');
     return OsvCache(box);
   }
 

@@ -64,6 +64,10 @@ dependencies:
   http: ^1.4.0
   auto_updater: ^1.0.0
   package_info_plus: ^8.1.0
+  mcp_toolkit: ^3.0.0
+
+  flutter_driver:
+    sdk: flutter
 
 dev_dependencies:
   flutter_test:

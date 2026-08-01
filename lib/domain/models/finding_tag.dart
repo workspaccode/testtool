@@ -68,6 +68,7 @@ enum FindingTag {
       case ScanCategory.mast:
         return FindingTag.android;
       case ScanCategory.sast:
+      case ScanCategory.dast:
       case ScanCategory.runtime:
         return FindingTag.security;
       case ScanCategory.host:

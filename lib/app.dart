@@ -1,7 +1,8 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mcp_toolkit/mcp_toolkit.dart';
 
 import 'l10n/app_localizations.dart';
 import 'ui/screens/home/home_screen.dart';
@@ -12,6 +13,7 @@ import 'ui/screens/settings/settings_screen.dart';
 import 'ui/theme/theme_data.dart';
 
 final _router = GoRouter(
+  navigatorKey: MCPToolkitBinding.instance.navigatorKey,
   routes: [
     GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
     GoRoute(path: '/scanning', builder: (context, state) => const ScanProgressScreen()),
