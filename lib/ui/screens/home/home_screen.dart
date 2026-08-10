@@ -15,9 +15,11 @@ import '../../../domain/models/scan_target.dart';
 import '../../../domain/models/scan_result.dart';
 import '../../../domain/models/vulnerability.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../platform/window_setup.dart';
 import '../../../reporting/exporters/pdf_exporter.dart';
 import '../../state/scan_providers.dart';
 import '../../theme/colors.dart';
+import '../../theme/macos_tokens.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import 'device_picker_dialog.dart';
@@ -238,14 +240,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const MacosWindowControls(showTitle: false),
+        leadingWidth: 80,
         title: Row(
           children: [
-            const Icon(Icons.shield_outlined, size: 24, color: SecureappsColors.purple400),
+            const Icon(Icons.shield_outlined, size: 24, color: MacosTokens.accent),
             const SizedBox(width: 8),
-            Text('Secureapps', style: SecureappsTypography.headingLg()),
+            Text('Secureapps', style: SecureappsTypography.headingLg(color: MacosText.primary(context))),
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Lock app',
+            icon: Icon(
+              ref.watch(windowLockedProvider) ? Icons.lock : Icons.lock_open,
+              semanticLabel: 'Lock app',
+            ),
+            onPressed: () {
+              final cur = ref.read(windowLockedProvider);
+              ref.read(windowLockedProvider.notifier).state = !cur;
+            },
+          ),
           IconButton(
             tooltip: 'Toggle locale',
             icon: const Icon(Icons.translate),
@@ -288,8 +303,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                borderRadius: BorderRadius.circular(SecureappsTokens.radiusLg),
-                border: Border.all(color: SecureappsColors.purple600.withValues(alpha: 0.2)),
+                borderRadius: BorderRadius.circular(MacosTokens.radiusXl),
+                boxShadow: [
+                  BoxShadow(
+                    color: SecureappsColors.purple500.withValues(alpha: 0.12),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
+                  ),
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -359,16 +385,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       duration: const Duration(milliseconds: 180),
                       height: 90,
                       decoration: BoxDecoration(
-                        border: Border.all(
-                          color: _dragOver
-                              ? SecureappsColors.purple500
-                              : cs.outlineVariant.withValues(alpha: 0.5),
-                          width: _dragOver ? 2 : 1,
-                        ),
-                        borderRadius: BorderRadius.circular(SecureappsTokens.radiusLg),
+                        borderRadius: BorderRadius.circular(MacosTokens.radiusLg),
                         color: _dragOver
-                            ? SecureappsColors.purple500.withValues(alpha: 0.15)
+                            ? SecureappsColors.purple500.withValues(alpha: 0.08)
                             : cs.surface,
+                        boxShadow: _dragOver
+                            ? [
+                                BoxShadow(
+                                  color: SecureappsColors.purple500.withValues(alpha: 0.25),
+                                  blurRadius: 24,
+                                  offset: const Offset(0, 8),
+                                ),
+                              ]
+                            : [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.05),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
                       ),
                       child: Center(
                         child: Row(
@@ -448,18 +483,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                         return InkWell(
                           onTap: () => context.push('/results'),
-                          borderRadius: BorderRadius.circular(SecureappsTokens.radiusLg),
+                          borderRadius: BorderRadius.circular(MacosTokens.radiusLg),
                           child: Container(
                             padding: const EdgeInsets.all(SecureappsTokens.space4),
                             decoration: BoxDecoration(
                               color: cs.surface,
-                              borderRadius: BorderRadius.circular(SecureappsTokens.radiusLg),
-                              border: Border.all(color: scoreColor.withValues(alpha: 0.4), width: 1.5),
+                              borderRadius: BorderRadius.circular(MacosTokens.radiusLg),
                               boxShadow: [
                                 BoxShadow(
-                                  color: scoreColor.withValues(alpha: 0.08),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 4),
+                                  color: scoreColor.withValues(alpha: 0.15),
+                                  blurRadius: 20,
+                                  offset: const Offset(0, 6),
+                                ),
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.05),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 3),
                                 ),
                               ],
                             ),
@@ -611,35 +650,36 @@ class _HoverableTargetCardState extends State<_HoverableTargetCard> {
       onExit: (_) => setState(() => _isHovered = false),
       child: GestureDetector(
         onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          curve: Curves.easeOut,
-          transform: Matrix4.diagonal3Values(_isHovered ? 1.02 : 1.0, _isHovered ? 1.02 : 1.0, 1.0),
-          transformAlignment: Alignment.center,
-          padding: const EdgeInsets.all(SecureappsTokens.space4),
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: opt.color.withValues(alpha: _isHovered ? 0.7 : 0.3),
-              width: _isHovered ? 1.5 : 1.0,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            transform: Matrix4.diagonal3Values(_isHovered ? 1.01 : 1.0, _isHovered ? 1.01 : 1.0, 1.0),
+            transformAlignment: Alignment.center,
+            padding: const EdgeInsets.all(SecureappsTokens.space4),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(MacosTokens.radiusLg),
+              color: cs.surface,
+              boxShadow: _isHovered
+                  ? [
+                      BoxShadow(
+                        color: opt.color.withValues(alpha: 0.15),
+                        blurRadius: 24,
+                        offset: const Offset(0, 8),
+                      ),
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.08),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
             ),
-            borderRadius: BorderRadius.circular(SecureappsTokens.radiusLg),
-            color: _isHovered ? opt.color.withValues(alpha: 0.12) : cs.surface,
-            boxShadow: _isHovered
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.1),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    )
-                  ]
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    )
-                  ],
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

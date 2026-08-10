@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/tokens.dart';
+import '../theme/macos_tokens.dart';
 import '../theme/typography.dart';
 
 class StatCard extends StatelessWidget {
@@ -21,29 +21,16 @@ class StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(SecureappsTokens.radiusMd),
+      borderRadius: BorderRadius.circular(MacosTokens.radiusLg),
       child: Container(
-        padding: const EdgeInsets.all(SecureappsTokens.space4),
+        padding: const EdgeInsets.all(MacosTokens.space4),
         decoration: BoxDecoration(
-          color: cs.surface,
-          borderRadius: BorderRadius.circular(SecureappsTokens.radiusMd),
-          border: Border(
-            top: BorderSide(color: color, width: 3),
-            left: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.3)),
-            right: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.3)),
-            bottom: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.3)),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          color: MacosContentBg.surface(context),
+          borderRadius: BorderRadius.circular(MacosTokens.radiusLg),
+          border: Border.all(color: MacosHairline.of(context)),
+          boxShadow: MacosTokens.cardShadow(context),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -55,15 +42,16 @@ class StatCard extends StatelessWidget {
                 const Spacer(),
               ],
             ),
-            const SizedBox(height: SecureappsTokens.space2),
+            const SizedBox(height: MacosTokens.space2),
             Text(
               value,
               style: SecureappsTypography.displayLg(color: color),
             ),
-            const SizedBox(height: SecureappsTokens.space1),
+            const SizedBox(height: MacosTokens.space1),
             Text(
               label,
-              style: SecureappsTypography.bodySm(color: cs.onSurfaceVariant),
+              style: SecureappsTypography.bodySm(color: 
+                  MacosText.secondary(context)),
             ),
           ],
         ),

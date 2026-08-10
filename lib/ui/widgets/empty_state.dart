@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/tokens.dart';
+import '../theme/macos_tokens.dart';
 import '../theme/typography.dart';
 
 class EmptyState extends StatelessWidget {
@@ -21,29 +21,29 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(SecureappsTokens.space6),
+        padding: const EdgeInsets.all(MacosTokens.space6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: cs.outline.withValues(alpha: 0.6)),
-            const SizedBox(height: SecureappsTokens.space4),
+            Icon(icon, size: 56, color: MacosText.tertiary(context)),
+            const SizedBox(height: MacosTokens.space4),
             Text(
               title,
-              style: SecureappsTypography.headingLg(color: cs.onSurface),
+              style:
+                  SecureappsTypography.headingLg(color: MacosText.primary(context)),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: SecureappsTokens.space2),
+            const SizedBox(height: MacosTokens.space2),
             Text(
               message,
-              style: SecureappsTypography.bodyMd(color: cs.onSurfaceVariant),
+              style:
+                  SecureappsTypography.bodyMd(color: MacosText.secondary(context)),
               textAlign: TextAlign.center,
             ),
             if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: SecureappsTokens.space4),
+              const SizedBox(height: MacosTokens.space4),
               FilledButton.tonal(
                 onPressed: onAction,
                 child: Text(actionLabel!),

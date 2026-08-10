@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../domain/models/vulnerability.dart';
 import '../../../state/ai_providers.dart';
+import '../../../theme/macos_tokens.dart';
 import '../../../theme/typography.dart';
 import '../../../widgets/code_block.dart';
 import '../../../widgets/severity_badge.dart';
@@ -82,122 +83,143 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Container(
-      color: scheme.surface,
+      color: MacosContentBg.of(context),
       child: Scrollbar(
         controller: _scrollController,
         thumbVisibility: true,
         child: SingleChildScrollView(
           controller: _scrollController,
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+          padding: const EdgeInsets.symmetric(
+              horizontal: 32, vertical: 28),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+                maxWidth: MacosTokens.contentMaxWidth),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SeverityBadge(severity: finding.severity),
-                const SizedBox(width: 8),
-                if (finding.cvssScore != null)
-                  Text(
-                    'CVSS ${finding.cvssScore!.toStringAsFixed(1)}',
-                    style: SecureappsTypography.codeSm(color: scheme.onSurfaceVariant),
-                  ),
-                const Spacer(),
-                IconButton(
-                  tooltip: 'Copy finding (with file:line)',
-                  icon: const Icon(Icons.copy_outlined, size: 18),
-                  onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: _formatForCopy()));
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Finding copied to clipboard'),
-                        duration: Duration(seconds: 2),
+                Row(
+                  children: [
+                    SeverityBadge(severity: finding.severity),
+                    const SizedBox(width: 8),
+                    if (finding.cvssScore != null)
+                      Text(
+                        'CVSS ${finding.cvssScore!.toStringAsFixed(1)}',
+                        style: SecureappsTypography.codeSm(color: 
+                            MacosText.secondary(context)),
                       ),
-                    );
-                  },
-                ),
-                IconButton(
-                  tooltip: 'Ask AI about this finding',
-                  icon: const Icon(Icons.auto_awesome, size: 18),
-                  onPressed: () {
-                    final text = _formatForCopy();
-                    ref.read(errorContextProvider.notifier).state = 'Analyze this finding:\n$text';
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Finding sent to AI — open AI tab'),
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  },
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    finding.ruleId,
-                    style: SecureappsTypography.codeSm(color: scheme.onSurfaceVariant),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            SelectableText(
-              finding.title,
-              style: SecureappsTypography.headingLg(color: scheme.onSurface),
-            ),
-            const SizedBox(height: 16),
-            if (finding.affectedPackage != null) _packageBox(context),
-            if (finding.location != null) _locationBox(context),
-            const SizedBox(height: 16),
-            _section(context, 'Description', finding.description),
-            if (finding.evidence?.snippet != null) ...[
-              const SizedBox(height: 16),
-              Text('Evidence', style: SecureappsTypography.headingSm(color: scheme.onSurface)),
-              const SizedBox(height: 6),
-              CodeBlock(
-                code: finding.evidence!.snippet!,
-                title: finding.location?.filePath,
-                startLineNumber: finding.location?.startLine ?? 1,
-              ),
-            ],
-            if (finding.remediation != null) ...[
-              const SizedBox(height: 16),
-              _section(context, 'Remediation', finding.remediation!),
-            ],
-            if (finding.cweId != null) ...[
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: scheme.tertiaryContainer,
-                      borderRadius: BorderRadius.circular(4),
+                    const Spacer(),
+                    IconButton(
+                      tooltip: 'Copy finding (with file:line)',
+                      icon: const Icon(Icons.copy_outlined, size: 18),
+                      onPressed: () async {
+                        await Clipboard.setData(
+                            ClipboardData(text: _formatForCopy()));
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Finding copied to clipboard'),
+                            duration: Duration(seconds: 2),
+                          ),
+                        );
+                      },
                     ),
-                    child: Text(
-                      finding.cweId!,
-                      style: TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 11,
-                        color: scheme.onTertiaryContainer,
+                    IconButton(
+                      tooltip: 'Ask AI about this finding',
+                      icon: const Icon(Icons.auto_awesome, size: 18),
+                      onPressed: () {
+                        final text = _formatForCopy();
+                        ref.read(errorContextProvider.notifier).state =
+                            'Analyze this finding:\n$text';
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Finding sent to AI — open AI tab'),
+                            duration: Duration(seconds: 2),
+                          ),
+                        );
+                      },
+                    ),
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: MacosContentBg.surfaceAlt(context),
+                          borderRadius:
+                              BorderRadius.circular(MacosTokens.radiusXs),
+                        ),
+                        child: Text(
+                          finding.ruleId,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SecureappsTypography.codeSm(color: 
+                              MacosText.secondary(context)),
+                        ),
                       ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                SelectableText(
+                  finding.title,
+                  style: SecureappsTypography.headingLg(color: 
+                      MacosText.primary(context)),
+                ),
+                const SizedBox(height: 20),
+                if (finding.affectedPackage != null) _packageBox(context),
+                if (finding.location != null) _locationBox(context),
+                const SizedBox(height: 20),
+                _section(context, 'Description', finding.description),
+                if (finding.evidence?.snippet != null) ...[
+                  const SizedBox(height: 20),
+                  Text('Evidence',
+                      style: SecureappsTypography.headingSm(color: 
+                          MacosText.primary(context))),
+                  const SizedBox(height: 8),
+                  CodeBlock(
+                    code: finding.evidence!.snippet!,
+                    title: finding.location?.filePath,
+                    startLineNumber: finding.location?.startLine ?? 1,
                   ),
                 ],
-              ),
-            ],
-            if (finding.references.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              Text('References', style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 6),
-              ...finding.references.map(_refLink),
-            ],
-            ],
+                if (finding.remediation != null) ...[
+                  const SizedBox(height: 20),
+                  _section(context, 'Remediation', finding.remediation!),
+                ],
+                if (finding.cweId != null) ...[
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: MacosContentBg.surfaceAlt(context),
+                          borderRadius:
+                              BorderRadius.circular(MacosTokens.radiusXs),
+                        ),
+                        child: Text(
+                          finding.cweId!,
+                          style: TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 11,
+                            color: MacosText.secondary(context),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                if (finding.references.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  Text('References',
+                      style: SecureappsTypography.headingSm(color: 
+                          MacosText.primary(context))),
+                  const SizedBox(height: 8),
+                  ...finding.references.map(_refLink),
+                ],
+              ],
+            ),
           ),
         ),
       ),
@@ -205,13 +227,13 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
   }
 
   Widget _packageBox(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.all(12),
-      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(8),
+        color: MacosContentBg.surface(context),
+        borderRadius: BorderRadius.circular(MacosTokens.radiusMd),
+        border: Border.all(color: MacosHairline.of(context)),
       ),
       child: Row(
         children: [
@@ -222,7 +244,8 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Package',
-                    style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 11)),
+                    style: TextStyle(
+                        color: MacosText.secondary(context), fontSize: 11)),
                 SelectableText(
                   '${finding.affectedPackage} @ ${finding.affectedVersion ?? "?"}',
                   style: const TextStyle(fontFamily: 'monospace'),
@@ -237,12 +260,13 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Fixed in',
-                    style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 11)),
+                    style: TextStyle(
+                        color: MacosText.secondary(context), fontSize: 11)),
                 SelectableText(
                   finding.fixedVersion!,
                   style: TextStyle(
                     fontFamily: 'monospace',
-                    color: Colors.green.shade400,
+                    color: MacosTokens.low,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -255,7 +279,6 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
   }
 
   Widget _locationBox(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final loc = finding.location!;
     final ref = StringBuffer(loc.filePath);
     if (loc.startLine != null) {
@@ -263,11 +286,12 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
       if (loc.startColumn != null) ref.write(':${loc.startColumn}');
     }
     return Container(
-      padding: const EdgeInsets.all(12),
-      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(8),
+        color: MacosContentBg.surface(context),
+        borderRadius: BorderRadius.circular(MacosTokens.radiusMd),
+        border: Border.all(color: MacosHairline.of(context)),
       ),
       child: Row(
         children: [
@@ -278,7 +302,8 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Location',
-                    style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 11)),
+                    style: TextStyle(
+                        color: MacosText.secondary(context), fontSize: 11)),
                 SelectableText(
                   ref.toString(),
                   style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
@@ -309,18 +334,23 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 6),
-        SelectableText(body),
+        Text(title,
+            style: SecureappsTypography.headingSm(color: 
+                MacosText.primary(context))),
+        const SizedBox(height: 8),
+        SelectableText(body,
+            style: SecureappsTypography.bodyLg(color: 
+                MacosText.primary(context))),
       ],
     );
   }
 
   Widget _refLink(String url) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: InkWell(
-        onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+        onTap: () =>
+            launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
         child: Row(
           children: [
             const Icon(Icons.open_in_new, size: 14),

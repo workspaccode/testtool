@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../domain/models/finding_tag.dart';
+import '../../../theme/macos_tokens.dart';
+import '../../../theme/typography.dart';
 
 class TagPill extends StatelessWidget {
   const TagPill({super.key, required this.tag, this.count, this.compact = false});
@@ -12,26 +14,22 @@ class TagPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final padding = compact
         ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
-        : const EdgeInsets.symmetric(horizontal: 10, vertical: 4);
+        : const EdgeInsets.symmetric(horizontal: 8, vertical: 3);
     return Container(
       padding: padding,
       decoration: BoxDecoration(
         color: tag.color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: tag.color.withValues(alpha: 0.35)),
+        borderRadius: BorderRadius.circular(MacosTokens.radiusXs),
+        border: Border.all(color: tag.color.withValues(alpha: 0.3), width: 0.6),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(tag.icon, size: compact ? 10 : 12, color: tag.color),
-          SizedBox(width: compact ? 3 : 5),
+          Icon(tag.icon, size: compact ? 10 : 11, color: tag.color),
+          SizedBox(width: compact ? 3 : 4),
           Text(
             count == null ? tag.label : '${tag.label} · $count',
-            style: TextStyle(
-              color: tag.color,
-              fontWeight: FontWeight.w600,
-              fontSize: compact ? 10 : 11,
-            ),
+            style: SecureappsTypography.labelSm(color: tag.color),
           ),
         ],
       ),

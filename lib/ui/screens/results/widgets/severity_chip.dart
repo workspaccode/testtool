@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../domain/models/severity.dart';
+import '../../../theme/macos_tokens.dart';
+import '../../../theme/typography.dart';
 
 class SeverityChip extends StatelessWidget {
   const SeverityChip({super.key, required this.severity, this.count});
@@ -14,19 +16,29 @@ class SeverityChip extends StatelessWidget {
         ? severity.name.toUpperCase()
         : '${severity.name.toUpperCase()} · $count';
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.45)),
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(MacosTokens.radiusSm),
+        border: Border.all(color: color.withValues(alpha: 0.35), width: 0.8),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w600,
-          fontSize: 12,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: SecureappsTypography.labelSm(color: color),
+          ),
+        ],
       ),
     );
   }
