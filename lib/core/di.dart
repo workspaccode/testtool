@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:get_it/get_it.dart';
 import 'package:hive_ce/hive.dart';
+import 'package:path/path.dart' as p;
 
 import '../data/adb/adb_client.dart';
 import '../data/osv/osv_cache.dart';
@@ -7,6 +10,8 @@ import '../data/osv/osv_client.dart';
 import '../services/ai/ai_service.dart';
 import '../orchestrator/progress_bus.dart';
 import '../orchestrator/scan_orchestrator.dart';
+import '../plugins/plugin_install_service.dart';
+import '../plugins/plugin_registry.dart';
 import '../scanners/base/subprocess_runner.dart';
 import '../scanners/live_device/live_device_scanner.dart';
 import '../scanners/mast_apktool/apktool_scanner.dart';
@@ -58,6 +63,16 @@ Future<void> configureDependencies() async {
   final adb = AdbClient(runner);
   getIt.registerSingleton<AdbClient>(adb);
 
+  // Plugins: scan the install dir so previously installed (cloned) plugins
+  // contribute agent tools + scanners again on this startup.
+  final plugins = PluginRegistry();
+  final pluginsDir = Directory(p.join(paths.appData.path, 'plugins'));
+  await plugins.discoverPlugins(pluginsDir.path);
+  getIt.registerSingleton<PluginRegistry>(plugins);
+  getIt.registerSingleton<PluginInstallService>(
+    PluginInstallService(registry: plugins, runner: runner),
+  );
+
   final registry = ScannerRegistry();
   registry.register(() => ScaPubspecScanner(getIt<OsvClient>()));
   registry.register(() => LicenseCheckScanner());
@@ -65,7 +80,9 @@ Future<void> configureDependencies() async {
   registry.register(() => SemgrepScanner(getIt<SubprocessRunner>()));
   registry.register(() => ApktoolScanner(getIt<SubprocessRunner>()));
   registry.register(() => MobsfScanner());
-  registry.register(() => LiveDeviceScanner(getIt<AdbClient>(), getIt<SubprocessRunner>()));
+  registry.register(
+    () => LiveDeviceScanner(getIt<AdbClient>(), getIt<SubprocessRunner>()),
+  );
   registry.register(() => UiUxScanner());
   registry.register(() => ProjectManifestScanner());
   registry.register(() => HostAuditScanner());

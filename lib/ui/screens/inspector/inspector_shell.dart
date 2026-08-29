@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../state/scan_providers.dart';
+import '../../theme/app_tokens.dart';
+import '../../theme/typography.dart';
+import '../../widgets/app_title_bar.dart';
 import 'tabs/ai_chat_tab.dart';
 import 'tabs/category_tab.dart';
 import 'tabs/dependency_graph_tab.dart';
@@ -27,10 +30,23 @@ class _InspectorScreenState extends ConsumerState<InspectorScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
+  static const _tabs = <({IconData icon, String label})>[
+    (icon: Icons.dashboard_outlined, label: 'Overview'),
+    (icon: Icons.category_outlined, label: 'By Category'),
+    (icon: Icons.account_tree_outlined, label: 'Dependencies'),
+    (icon: Icons.widgets_outlined, label: 'Widget Tree'),
+    (icon: Icons.html_outlined, label: 'HTML Report'),
+    (icon: Icons.network_check, label: 'Network'),
+    (icon: Icons.auto_awesome, label: 'AI'),
+  ];
+
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 7, vsync: this);
+    _tabController = TabController(length: _tabs.length, vsync: this);
+    _tabController.addListener(() {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -59,41 +75,91 @@ class _InspectorScreenState extends ConsumerState<InspectorScreen>
         child: Focus(
           autofocus: true,
           child: Scaffold(
-            appBar: AppBar(
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () => context.pop(),
-                tooltip: 'Back to results (Esc)',
-              ),
-              title: const Text('Inspector — Secureapps'),
-              bottom: TabBar(
-                controller: _tabController,
-                isScrollable: true,
-                tabs: const [
-                  Tab(icon: Icon(Icons.dashboard_outlined), text: 'Overview'),
-                  Tab(icon: Icon(Icons.category_outlined), text: 'By Category'),
-                  Tab(icon: Icon(Icons.account_tree_outlined), text: 'Dependencies'),
-                  Tab(icon: Icon(Icons.widgets_outlined), text: 'Widget Tree'),
-                  Tab(icon: Icon(Icons.html_outlined), text: 'HTML Report'),
-                  Tab(icon: Icon(Icons.network_check), text: 'Network'),
-                  Tab(icon: Icon(Icons.auto_awesome), text: 'AI'),
-                ],
-              ),
-            ),
-            body: TabBarView(
-              controller: _tabController,
+            backgroundColor: AppColors.window(context),
+            body: Column(
               children: [
-                OverviewTab(result: result),
-                CategoryTab(result: result),
-                const DependencyGraphTab(),
-                const WidgetTreeTab(),
-                const WebviewReportTab(),
-                const NetworkTab(),
-                const AiChatTab(),
+                AppTitleBar(
+                  title: 'Inspector',
+                  leading: IconButton(
+                    icon: const Icon(Icons.arrow_back, size: 18),
+                    onPressed: () => context.pop(),
+                    tooltip: 'Back to results (Esc)',
+                  ),
+                ),
+                _tabStrip(context),
+                Container(height: 1, color: AppColors.hairline(context)),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      OverviewTab(result: result),
+                      CategoryTab(result: result),
+                      const DependencyGraphTab(),
+                      const WidgetTreeTab(),
+                      const WebviewReportTab(),
+                      const NetworkTab(),
+                      const AiChatTab(),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// Dense custom tab strip: accent text + 2px underline on the active tab.
+  Widget _tabStrip(BuildContext context) {
+    return Container(
+      height: AppTokens.tabBarHeight,
+      color: AppColors.window(context),
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppTokens.space4),
+        itemCount: _tabs.length,
+        itemBuilder: (context, i) {
+          final tab = _tabs[i];
+          final selected = i == _tabController.index;
+          return InkWell(
+            onTap: () => _tabController.animateTo(i),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space3),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    color: selected
+                        ? AppColors.accent(context)
+                        : Colors.transparent,
+                    width: 2,
+                  ),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    tab.icon,
+                    size: 14,
+                    color: selected
+                        ? AppColors.accent(context)
+                        : AppColors.textSecondary(context),
+                  ),
+                  const SizedBox(width: AppTokens.space2),
+                  Text(
+                    tab.label,
+                    style: SecureappsTypography.labelMd(
+                      color: selected
+                          ? AppColors.accent(context)
+                          : AppColors.textSecondary(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

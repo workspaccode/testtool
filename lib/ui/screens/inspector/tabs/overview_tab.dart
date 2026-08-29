@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../../../domain/models/finding_tag.dart';
 import '../../../../domain/models/scan_result.dart';
 import '../../../../domain/models/scan_target.dart';
+import '../../../../domain/models/severity.dart';
 import '../../../../domain/models/vulnerability.dart';
+import '../../../theme/app_tokens.dart';
+import '../../../theme/typography.dart';
+import '../../../widgets/empty_state.dart';
+import '../../../widgets/stat_card.dart';
 
 class OverviewTab extends StatefulWidget {
   const OverviewTab({super.key, this.result});
@@ -31,19 +37,14 @@ class _OverviewTabState extends State<OverviewTab> {
   Widget build(BuildContext context) {
     final result = widget.result;
     if (result == null) {
-      return const Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.search_off_outlined, size: 64),
-            SizedBox(height: 16),
-            Text('No scan results yet. Run a scan first.'),
-          ],
-        ),
+      return const EmptyState(
+        icon: Icons.search_off_outlined,
+        title: 'No scan results yet',
+        message:
+            'Run a scan first — the inspector picks up the latest result automatically.',
       );
     }
 
-    final cs = Theme.of(context).colorScheme;
     final duration = result.finishedAt.difference(result.startedAt);
 
     return Scrollbar(
@@ -51,50 +52,91 @@ class _OverviewTabState extends State<OverviewTab> {
       thumbVisibility: true,
       child: SingleChildScrollView(
         controller: _scrollController,
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppTokens.space6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _sectionTitle(context, 'Scan Summary'),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppTokens.space3),
             Wrap(
-              spacing: 12,
-              runSpacing: 12,
+              spacing: AppTokens.space3,
+              runSpacing: AppTokens.space3,
               children: [
-                _statCard(context, 'Total Findings', result.counts.total.toString(), Icons.bug_report_outlined, cs.primary),
-                _statCard(context, 'Critical', result.counts.critical.toString(), Icons.error_outline, const Color(0xFFB00020)),
-                _statCard(context, 'High', result.counts.high.toString(), Icons.warning_amber_outlined, const Color(0xFFE65100)),
-                _statCard(context, 'Medium', result.counts.medium.toString(), Icons.info_outline, const Color(0xFFF9A825)),
-                _statCard(context, 'Low', result.counts.low.toString(), Icons.info_outlined, const Color(0xFF1976D2)),
-                _statCard(context, 'Scan Time', _formatDuration(duration), Icons.timer_outlined, cs.secondary),
+                StatCard(
+                  label: 'Total Findings',
+                  value: result.counts.total.toString(),
+                  icon: Icons.bug_report_outlined,
+                  color: AppColors.accent(context),
+                ),
+                StatCard(
+                  label: 'Critical',
+                  value: result.counts.critical.toString(),
+                  icon: Icons.error_outline,
+                  color: AppColors.severity(context, Severity.critical),
+                ),
+                StatCard(
+                  label: 'High',
+                  value: result.counts.high.toString(),
+                  icon: Icons.warning_amber_outlined,
+                  color: AppColors.severity(context, Severity.high),
+                ),
+                StatCard(
+                  label: 'Medium',
+                  value: result.counts.medium.toString(),
+                  icon: Icons.info_outline,
+                  color: AppColors.severity(context, Severity.medium),
+                ),
+                StatCard(
+                  label: 'Low',
+                  value: result.counts.low.toString(),
+                  icon: Icons.info_outlined,
+                  color: AppColors.severity(context, Severity.low),
+                ),
+                StatCard(
+                  label: 'Scan Time',
+                  value: _formatDuration(duration),
+                  icon: Icons.timer_outlined,
+                  color: AppColors.textSecondary(context),
+                ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppTokens.space6),
             _sectionTitle(context, 'Target'),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTokens.space2),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppTokens.space4),
               decoration: BoxDecoration(
-                color: cs.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
+                color: AppColors.surface(context),
+                borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+                border: Border.all(color: AppColors.hairline(context)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(_targetLabel(result.target), style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 4),
-                  Text(_targetDetail(result.target), style: Theme.of(context).textTheme.bodySmall),
+                  Text(
+                    _targetLabel(result.target),
+                    style: SecureappsTypography.headingSm(
+                      color: AppColors.textPrimary(context),
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.space1),
+                  SelectableText(
+                    _targetDetail(result.target),
+                    style: SecureappsTypography.codeSm(
+                      color: AppColors.textSecondary(context),
+                    ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppTokens.space6),
             _sectionTitle(context, 'Scanner Outcomes'),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTokens.space2),
             ...result.outcomes.map((o) => _scannerOutcomeCard(context, o)),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppTokens.space6),
             _sectionTitle(context, 'Findings by Category'),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTokens.space2),
             _categoryBar(context, result.findings),
           ],
         ),
@@ -103,67 +145,85 @@ class _OverviewTabState extends State<OverviewTab> {
   }
 
   Widget _sectionTitle(BuildContext context, String title) {
-    return Text(title, style: Theme.of(context).textTheme.titleLarge);
-  }
-
-  Widget _statCard(BuildContext context, String label, String value, IconData icon, Color color) {
-    return Container(
-      width: 160,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(height: 8),
-          Text(value, style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: color)),
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
-        ],
+    return Text(
+      title,
+      style: SecureappsTypography.headingSm(
+        color: AppColors.textPrimary(context),
       ),
     );
   }
 
   Widget _scannerOutcomeCard(BuildContext context, ScannerOutcome o) {
-    final cs = Theme.of(context).colorScheme;
-    final statusColor = switch (o.status) {
-      ScannerStatus.success => Colors.green,
-      ScannerStatus.partial => Colors.orange,
-      ScannerStatus.failed => Colors.red,
-      ScannerStatus.skipped => Colors.grey,
+    final severity = switch (o.status) {
+      ScannerStatus.success => Severity.low,
+      ScannerStatus.partial => Severity.medium,
+      ScannerStatus.failed => Severity.critical,
+      ScannerStatus.skipped => Severity.info,
     };
+    final statusColor = AppColors.severity(context, severity);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppTokens.space2),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppTokens.space3),
         decoration: BoxDecoration(
-          color: cs.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(8),
+          color: AppColors.surface(context),
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+          border: Border.all(color: AppColors.hairline(context)),
         ),
         child: Row(
           children: [
-            Icon(Icons.circle, size: 10, color: statusColor),
-            const SizedBox(width: 8),
-            Expanded(child: Text(o.scannerName)),
-            Text('${o.findingsCount} findings'),
-            const SizedBox(width: 16),
-            Text(_formatDuration(o.duration)),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: statusColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
+            Icon(Icons.circle, size: 8, color: statusColor),
+            const SizedBox(width: AppTokens.space2),
+            Expanded(
+              child: Text(
+                o.scannerName,
+                style: SecureappsTypography.codeSm(
+                  color: AppColors.textPrimary(context),
+                ),
               ),
-              child: Text(o.status.name, style: TextStyle(fontSize: 11, color: statusColor)),
+            ),
+            Text(
+              '${o.findingsCount} findings',
+              style: SecureappsTypography.bodySm(
+                color: AppColors.textSecondary(context),
+              ),
+            ),
+            const SizedBox(width: AppTokens.space4),
+            Text(
+              _formatDuration(o.duration),
+              style: SecureappsTypography.codeSm(
+                color: AppColors.textSecondary(context),
+              ),
+            ),
+            const SizedBox(width: AppTokens.space2),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space2,
+                vertical: 2,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.severitySurface(context, severity),
+                borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                border: Border.all(
+                  color: AppColors.severityBorder(context, severity),
+                ),
+              ),
+              child: Text(
+                o.status.name.toUpperCase(),
+                style: SecureappsTypography.labelSm(color: statusColor),
+              ),
             ),
             if (o.errorMessage != null) ...[
-              const SizedBox(width: 8),
+              const SizedBox(width: AppTokens.space2),
               Expanded(
-                child: Text(o.errorMessage!, style: TextStyle(color: cs.error, fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: Text(
+                  o.errorMessage!,
+                  style: SecureappsTypography.bodySm(
+                    color: AppColors.severity(context, Severity.critical),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ],
@@ -173,36 +233,39 @@ class _OverviewTabState extends State<OverviewTab> {
   }
 
   Widget _categoryBar(BuildContext context, List<Vulnerability> findings) {
-    final cs = Theme.of(context).colorScheme;
     final categories = <String, int>{};
     for (final f in findings) {
       categories[f.category.name] = (categories[f.category.name] ?? 0) + 1;
     }
     final total = findings.isEmpty ? 1 : findings.length;
     final categoryColors = {
-      'sca': Colors.blue,
-      'sast': Colors.orange,
-      'mast': Colors.purple,
-      'uiux': Colors.teal,
-      'runtime': Colors.red,
+      'sca': AppColors.tag(context, FindingTag.dependency),
+      'sast': AppColors.tag(context, FindingTag.security),
+      'mast': AppColors.tag(context, FindingTag.android),
+      'uiux': AppColors.tag(context, FindingTag.uiux),
+      'runtime': AppColors.tag(context, FindingTag.host),
     };
 
     return Column(
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
           child: SizedBox(
             height: 24,
             child: Row(
               children: categories.entries.map((e) {
                 final width = (e.value / total) * 400;
+                final color =
+                    categoryColors[e.key] ?? AppColors.textSecondary(context);
                 return Container(
                   width: width.clamp(4.0, 400.0),
-                  color: categoryColors[e.key]?.withValues(alpha: 0.7) ?? cs.primary,
+                  color: color.withValues(alpha: 0.7),
                   child: Center(
                     child: Text(
                       e.value > 0 ? '${e.key.toUpperCase()} ${e.value}' : '',
-                      style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold),
+                      style: SecureappsTypography.labelSm(
+                        color: AppColors.onAccent(context),
+                      ),
                     ),
                   ),
                 );
@@ -210,17 +273,30 @@ class _OverviewTabState extends State<OverviewTab> {
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppTokens.space2),
         Wrap(
-          spacing: 16,
+          spacing: AppTokens.space4,
           children: categories.entries.map((e) {
-            final color = categoryColors[e.key] ?? cs.primary;
+            final color =
+                categoryColors[e.key] ?? AppColors.textSecondary(context);
             return Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(width: 12, height: 12, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
-                const SizedBox(width: 4),
-                Text('${e.key.toUpperCase()}: ${e.value}', style: Theme.of(context).textTheme.bodySmall),
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                  ),
+                ),
+                const SizedBox(width: AppTokens.space1),
+                Text(
+                  '${e.key.toUpperCase()}: ${e.value}',
+                  style: SecureappsTypography.bodySm(
+                    color: AppColors.textSecondary(context),
+                  ),
+                ),
               ],
             );
           }).toList(),
@@ -235,16 +311,18 @@ class _OverviewTabState extends State<OverviewTab> {
   }
 
   String _targetLabel(ScanTarget t) => switch (t) {
-        SourceDirTarget _ => 'Flutter Project',
-        GitUrlTarget _ => 'Git Repository',
-        ApkFileTarget _ => 'APK / AAB / IPA',
-        LiveDeviceTarget _ => 'Live Device',
-      };
+    SourceDirTarget _ => 'Flutter Project',
+    GitUrlTarget _ => 'Git Repository',
+    ApkFileTarget _ => 'APK / AAB / IPA',
+    LiveDeviceTarget _ => 'Live Device',
+    FileTarget _ => 'Single File',
+  };
 
   String _targetDetail(ScanTarget t) => switch (t) {
-        SourceDirTarget t => t.absolutePath,
-        GitUrlTarget t => t.url.toString(),
-        ApkFileTarget t => t.absolutePath,
-        LiveDeviceTarget t => '${t.packageName} (${t.adbSerial})',
-      };
+    SourceDirTarget t => t.absolutePath,
+    GitUrlTarget t => t.url.toString(),
+    ApkFileTarget t => t.absolutePath,
+    LiveDeviceTarget t => '${t.packageName} (${t.adbSerial})',
+    FileTarget t => t.absolutePath,
+  };
 }

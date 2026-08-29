@@ -7,9 +7,10 @@ import '../../services/ai/ai_provider.dart';
 
 final aiServiceProvider = Provider<AiService>((ref) => getIt<AiService>());
 
-final aiProvidersConfigProvider = StateNotifierProvider<AiConfigNotifier, List<AiProviderConfig>>((ref) {
-  return AiConfigNotifier(ref);
-});
+final aiProvidersConfigProvider =
+    StateNotifierProvider<AiConfigNotifier, List<AiProviderConfig>>((ref) {
+      return AiConfigNotifier(ref);
+    });
 
 class AiConfigNotifier extends StateNotifier<List<AiProviderConfig>> {
   AiConfigNotifier(this.ref) : super([]) {
@@ -55,7 +56,10 @@ final activeAiProviderProvider = Provider<AiProvider?>((ref) {
   return svc.activeProvider;
 });
 
-final aiChatHistoryProvider = Provider.family<List<ChatMessage>, String?>((ref, sessionId) {
+final aiChatHistoryProvider = Provider.family<List<ChatMessage>, String?>((
+  ref,
+  sessionId,
+) {
   final svc = ref.watch(aiServiceProvider);
   return svc.getHistory(sessionId);
 });

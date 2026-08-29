@@ -137,20 +137,6 @@ extension FindingDomainX on FindingDomain {
     }
   }
 
-  /// Accent color used for the bucket header in the sidebar.
-  Color get accent {
-    switch (this) {
-      case FindingDomain.security:
-        return const Color(0xFFEF4444);
-      case FindingDomain.license:
-        return const Color(0xFFF59E0B);
-      case FindingDomain.quality:
-        return const Color(0xFF8B5CF6);
-      case FindingDomain.runtime:
-        return const Color(0xFF06B6D4);
-    }
-  }
-
   /// One-line description shown under the bucket header.
   String get description {
     switch (this) {

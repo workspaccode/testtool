@@ -5,7 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vm_service/vm_service.dart';
 import 'package:vm_service/vm_service_io.dart';
 
+import '../../../../domain/models/severity.dart';
 import '../../../state/scan_providers.dart';
+import '../../../theme/app_tokens.dart';
+import '../../../theme/typography.dart';
 
 class WidgetTreeTab extends ConsumerStatefulWidget {
   const WidgetTreeTab({super.key});
@@ -61,7 +64,8 @@ class _WidgetTreeTabState extends ConsumerState<WidgetTreeTab> {
       if (mounted) {
         setState(() {
           _connecting = false;
-          _error = 'Failed to connect: $e\n\nMake sure the target app is running with --observe and the VM service URL is correct.';
+          _error =
+              'Failed to connect: $e\n\nMake sure the target app is running with --observe and the VM service URL is correct.';
         });
       }
     }
@@ -122,12 +126,18 @@ class _WidgetTreeTabState extends ConsumerState<WidgetTreeTab> {
     return _WidgetNode(
       type: 'View',
       children: [
-        _WidgetNode(type: 'MaterialApp', children: [
-          _WidgetNode(type: 'Scaffold', children: [
-            _WidgetNode(type: 'AppBar', children: []),
-            _WidgetNode(type: 'Body', children: []),
-          ]),
-        ]),
+        _WidgetNode(
+          type: 'MaterialApp',
+          children: [
+            _WidgetNode(
+              type: 'Scaffold',
+              children: [
+                _WidgetNode(type: 'AppBar', children: []),
+                _WidgetNode(type: 'Body', children: []),
+              ],
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -178,7 +188,14 @@ class _WidgetTreeTabState extends ConsumerState<WidgetTreeTab> {
     final result = ref.watch(latestResultProvider);
 
     if (result == null) {
-      return const Center(child: Text('No scan results yet.'));
+      return Center(
+        child: Text(
+          'No scan results yet.',
+          style: SecureappsTypography.bodyMd(
+            color: AppColors.textSecondary(context),
+          ),
+        ),
+      );
     }
 
     if (_vmService == null && !_connecting) {
@@ -186,29 +203,47 @@ class _WidgetTreeTabState extends ConsumerState<WidgetTreeTab> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.account_tree_outlined, size: 64),
-            const SizedBox(height: 16),
-            const Text('Widget Tree Inspector'),
-            const SizedBox(height: 8),
-            const Text(
-              'Connect to a running Flutter app via VM Service.',
-              textAlign: TextAlign.center,
+            Icon(
+              Icons.account_tree_outlined,
+              size: 56,
+              color: AppColors.textTertiary(context),
             ),
-            const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: TextField(
-                controller: _urlController,
-                decoration: const InputDecoration(
-                  hintText: 'http://127.0.0.1:8181/xxxx/ws',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                  suffixIcon: Icon(Icons.link),
-                ),
-                onSubmitted: _connect,
+            const SizedBox(height: AppTokens.space4),
+            Text(
+              'Widget Tree Inspector',
+              style: SecureappsTypography.headingSm(
+                color: AppColors.textPrimary(context),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppTokens.space2),
+            Text(
+              'Connect to a running Flutter app via VM Service.',
+              textAlign: TextAlign.center,
+              style: SecureappsTypography.bodyMd(
+                color: AppColors.textSecondary(context),
+              ),
+            ),
+            const SizedBox(height: AppTokens.space4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: SizedBox(
+                width: 420,
+                child: TextField(
+                  controller: _urlController,
+                  style: SecureappsTypography.codeSm(
+                    color: AppColors.textPrimary(context),
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'http://127.0.0.1:8181/xxxx/ws',
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                    suffixIcon: const Icon(Icons.link),
+                  ),
+                  onSubmitted: _connect,
+                ),
+              ),
+            ),
+            const SizedBox(height: AppTokens.space3),
             FilledButton.icon(
               onPressed: _urlController.text.isEmpty
                   ? null
@@ -216,24 +251,32 @@ class _WidgetTreeTabState extends ConsumerState<WidgetTreeTab> {
               icon: const Icon(Icons.power_input),
               label: const Text('Connect'),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTokens.space4),
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppTokens.space3),
               margin: const EdgeInsets.symmetric(horizontal: 32),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(8),
+                color: AppColors.surface(context),
+                borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+                border: Border.all(color: AppColors.hairline(context)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('How to get VM Service URL:'),
-                  const SizedBox(height: 4),
+                  Text(
+                    'How to get VM Service URL:',
+                    style: SecureappsTypography.labelMd(
+                      color: AppColors.textPrimary(context),
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.space1),
                   Text(
                     '1. Run your app with: flutter run --observe\n'
                     '2. Look for "VM Service URL" in the console\n'
                     '3. Paste the URL above',
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: SecureappsTypography.bodySm(
+                      color: AppColors.textSecondary(context),
+                    ),
                   ),
                 ],
               ),
@@ -252,9 +295,19 @@ class _WidgetTreeTabState extends ConsumerState<WidgetTreeTab> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, size: 48, color: Colors.red),
+            Icon(
+              Icons.error_outline,
+              size: 48,
+              color: AppColors.severity(context, Severity.critical),
+            ),
             const SizedBox(height: 16),
-            Text(_error!, textAlign: TextAlign.center),
+            Text(
+              _error!,
+              textAlign: TextAlign.center,
+              style: SecureappsTypography.bodyMd(
+                color: AppColors.textSecondary(context),
+              ),
+            ),
             const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: () => _connect(_urlController.text),
@@ -270,17 +323,27 @@ class _WidgetTreeTabState extends ConsumerState<WidgetTreeTab> {
       children: [
         if (_isolates.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(AppTokens.space2),
             child: Row(
               children: [
-                const Text('Isolate:'),
-                const SizedBox(width: 8),
+                Text(
+                  'Isolate:',
+                  style: SecureappsTypography.labelMd(
+                    color: AppColors.textSecondary(context),
+                  ),
+                ),
+                const SizedBox(width: AppTokens.space2),
                 DropdownButton<IsolateRef>(
                   value: _selectedIsolate,
                   items: _isolates.map((i) {
                     return DropdownMenuItem(
                       value: i,
-                      child: Text(i.name ?? i.id ?? ''),
+                      child: Text(
+                        i.name ?? i.id ?? '',
+                        style: SecureappsTypography.codeSm(
+                          color: AppColors.textPrimary(context),
+                        ),
+                      ),
                     );
                   }).toList(),
                   onChanged: (v) {
@@ -292,7 +355,14 @@ class _WidgetTreeTabState extends ConsumerState<WidgetTreeTab> {
           ),
         Expanded(
           child: _widgetTree == null
-              ? const Center(child: Text('No widget tree available'))
+              ? Center(
+                  child: Text(
+                    'No widget tree available',
+                    style: SecureappsTypography.bodyMd(
+                      color: AppColors.textSecondary(context),
+                    ),
+                  ),
+                )
               : Scrollbar(
                   controller: _scrollController,
                   thumbVisibility: true,
@@ -329,14 +399,15 @@ class _WidgetTreeNodeState extends State<_WidgetTreeNode> {
   @override
   Widget build(BuildContext context) {
     final hasChildren = widget.node.children.isNotEmpty;
-    final cs = Theme.of(context).colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         InkWell(
-          onTap: hasChildren ? () => setState(() => _expanded = !_expanded) : null,
-          borderRadius: BorderRadius.circular(4),
+          onTap: hasChildren
+              ? () => setState(() => _expanded = !_expanded)
+              : null,
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
             child: Row(
@@ -346,25 +417,25 @@ class _WidgetTreeNodeState extends State<_WidgetTreeNode> {
                   Icon(
                     _expanded ? Icons.expand_more : Icons.chevron_right,
                     size: 16,
-                    color: cs.onSurfaceVariant,
+                    color: AppColors.textSecondary(context),
                   )
                 else
                   const SizedBox(width: 16),
-                Icon(Icons.widgets, size: 14, color: cs.primary),
-                const SizedBox(width: 4),
+                Icon(Icons.widgets, size: 14, color: AppColors.accent(context)),
+                const SizedBox(width: AppTokens.space1),
                 Text(
                   widget.node.type,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                    color: cs.primary,
-                  ),
+                  style: SecureappsTypography.codeSm(
+                    color: AppColors.accent(context),
+                  ).copyWith(fontWeight: FontWeight.w600),
                 ),
                 if (widget.node.label != null) ...[
-                  const SizedBox(width: 4),
+                  const SizedBox(width: AppTokens.space1),
                   Text(
                     '[${widget.node.label}]',
-                    style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                    style: SecureappsTypography.labelSm(
+                      color: AppColors.textSecondary(context),
+                    ),
                   ),
                 ],
               ],

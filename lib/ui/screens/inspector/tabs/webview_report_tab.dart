@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,8 +7,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../../domain/models/scan_result.dart';
+import '../../../../domain/models/severity.dart';
 import '../../../../reporting/exporters/html_exporter.dart';
 import '../../../state/scan_providers.dart';
+import '../../../theme/app_tokens.dart';
+import '../../../theme/typography.dart';
 
 class WebviewReportTab extends ConsumerStatefulWidget {
   const WebviewReportTab({super.key});
@@ -31,7 +34,9 @@ class _WebviewReportTabState extends ConsumerState<WebviewReportTab> {
     try {
       final html = HtmlExporter.export(result);
       final tempDir = await getTemporaryDirectory();
-      final reportFile = File(p.join(tempDir.path, 'secureapps_report_${result.runId}.html'));
+      final reportFile = File(
+        p.join(tempDir.path, 'secureapps_report_${result.runId}.html'),
+      );
       await reportFile.writeAsString(html);
 
       final ctrl = WebViewController()
@@ -71,7 +76,14 @@ class _WebviewReportTabState extends ConsumerState<WebviewReportTab> {
     final result = ref.watch(latestResultProvider);
 
     if (result == null) {
-      return const Center(child: Text('No scan results yet.'));
+      return Center(
+        child: Text(
+          'No scan results yet.',
+          style: SecureappsTypography.bodyMd(
+            color: AppColors.textSecondary(context),
+          ),
+        ),
+      );
     }
 
     if (_controller == null && !_loading) {
@@ -79,10 +91,19 @@ class _WebviewReportTabState extends ConsumerState<WebviewReportTab> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.html_outlined, size: 64),
-            const SizedBox(height: 16),
-            const Text('HTML Report Preview'),
-            const SizedBox(height: 8),
+            Icon(
+              Icons.html_outlined,
+              size: 56,
+              color: AppColors.textTertiary(context),
+            ),
+            const SizedBox(height: AppTokens.space4),
+            Text(
+              'HTML Report Preview',
+              style: SecureappsTypography.headingSm(
+                color: AppColors.textPrimary(context),
+              ),
+            ),
+            const SizedBox(height: AppTokens.space4),
             FilledButton.icon(
               onPressed: () => _loadReport(result),
               icon: const Icon(Icons.play_arrow),
@@ -102,10 +123,20 @@ class _WebviewReportTabState extends ConsumerState<WebviewReportTab> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, size: 48, color: Colors.red),
-            const SizedBox(height: 16),
-            Text('Failed to load report: $_error'),
-            const SizedBox(height: 8),
+            Icon(
+              Icons.error_outline,
+              size: 48,
+              color: AppColors.severity(context, Severity.critical),
+            ),
+            const SizedBox(height: AppTokens.space4),
+            Text(
+              'Failed to load report: $_error',
+              textAlign: TextAlign.center,
+              style: SecureappsTypography.bodyMd(
+                color: AppColors.textSecondary(context),
+              ),
+            ),
+            const SizedBox(height: AppTokens.space2),
             FilledButton.icon(
               onPressed: () => _loadReport(result),
               icon: const Icon(Icons.refresh),
@@ -119,4 +150,3 @@ class _WebviewReportTabState extends ConsumerState<WebviewReportTab> {
     return WebViewWidget(controller: _controller!);
   }
 }
-

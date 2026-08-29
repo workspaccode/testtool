@@ -1,4 +1,4 @@
-enum TargetKind { sourceDir, gitUrl, apkFile, liveDevice }
+enum TargetKind { sourceDir, gitUrl, apkFile, liveDevice, singleFile }
 
 sealed class ScanTarget {
   const ScanTarget({required this.id, required this.created});
@@ -55,4 +55,15 @@ class LiveDeviceTarget extends ScanTarget {
   final String packageName;
   @override
   TargetKind get kind => TargetKind.liveDevice;
+}
+
+class FileTarget extends ScanTarget {
+  const FileTarget({
+    required super.id,
+    required super.created,
+    required this.absolutePath,
+  });
+  final String absolutePath;
+  @override
+  TargetKind get kind => TargetKind.singleFile;
 }

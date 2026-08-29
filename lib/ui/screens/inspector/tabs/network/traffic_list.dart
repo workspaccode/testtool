@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../domain/models/severity.dart';
 import '../../../../../services/proxy/traffic_record.dart';
+import '../../../../theme/app_tokens.dart';
+import '../../../../theme/typography.dart';
 
 class TrafficList extends StatefulWidget {
   const TrafficList({super.key, required this.records, required this.onSelect});
@@ -34,14 +37,25 @@ class _TrafficListState extends State<TrafficList> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.network_check, size: 48,
-                color: Theme.of(context).colorScheme.outline),
-            const SizedBox(height: 12),
-            Text('No captured traffic',
-                style: Theme.of(context).textTheme.bodyLarge),
-            const SizedBox(height: 4),
-            Text('Press Capture to start intercepting HTTP/HTTPS traffic',
-                style: Theme.of(context).textTheme.bodySmall),
+            Icon(
+              Icons.network_check,
+              size: 48,
+              color: AppColors.textTertiary(context),
+            ),
+            const SizedBox(height: AppTokens.space3),
+            Text(
+              'No captured traffic',
+              style: SecureappsTypography.headingSm(
+                color: AppColors.textPrimary(context),
+              ),
+            ),
+            const SizedBox(height: AppTokens.space1),
+            Text(
+              'Press Capture to start intercepting HTTP/HTTPS traffic',
+              style: SecureappsTypography.bodyMd(
+                color: AppColors.textSecondary(context),
+              ),
+            ),
           ],
         ),
       );
@@ -54,7 +68,7 @@ class _TrafficListState extends State<TrafficList> {
         controller: _scrollController,
         itemCount: widget.records.length,
         separatorBuilder: (_, _) =>
-            Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
+            Divider(height: 1, color: AppColors.hairline(context)),
         itemBuilder: (context, i) {
           final r = widget.records[widget.records.length - 1 - i];
           return _TrafficTile(record: r, onTap: () => widget.onSelect(r));
@@ -69,95 +83,126 @@ class _TrafficTile extends StatelessWidget {
   final TrafficRecord record;
   final VoidCallback onTap;
 
-  Color _methodColor(String m) {
+  Severity _methodSeverity(String m) {
     switch (m) {
       case 'GET':
-        return Colors.green;
+        return Severity.info;
       case 'POST':
-        return Colors.orange;
+        return Severity.low;
       case 'PUT':
-        return Colors.blue;
+        return Severity.medium;
       case 'DELETE':
-        return Colors.red;
+        return Severity.critical;
       case 'CONNECT':
-        return Colors.purple;
+        return Severity.high;
       default:
-        return Colors.grey;
+        return Severity.info;
     }
   }
 
-  Color _statusColor(int code) {
-    if (code >= 200 && code < 300) return Colors.green;
-    if (code >= 300 && code < 400) return Colors.orange;
-    if (code >= 400) return Colors.red;
-    return Colors.grey;
+  Severity _statusSeverity(int code) {
+    if (code >= 200 && code < 300) return Severity.low;
+    if (code >= 300 && code < 400) return Severity.medium;
+    if (code >= 400) return Severity.critical;
+    return Severity.info;
   }
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final bodySmall = Theme.of(context).textTheme.bodySmall;
+    final methodColor = AppColors.severity(
+      context,
+      _methodSeverity(record.method),
+    );
+    final statusColor = AppColors.severity(
+      context,
+      _statusSeverity(record.statusCode),
+    );
 
     return ListTile(
       dense: true,
       onTap: onTap,
       leading: SizedBox(
         width: 60,
-        child: Text(record.method,
-            style: TextStyle(
-              color: _methodColor(record.method),
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-            )),
+        child: Text(
+          record.method,
+          style: SecureappsTypography.codeSm(
+            color: methodColor,
+          ).copyWith(fontWeight: FontWeight.w700),
+        ),
       ),
       title: Text(
         record.path,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: bodySmall?.copyWith(fontFamily: 'monospace'),
+        style: SecureappsTypography.codeSm(
+          color: AppColors.textPrimary(context),
+        ),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: _statusColor(record.statusCode).withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(4),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space1 + 2,
+              vertical: 2,
             ),
-            child: Text('${record.statusCode}',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: _statusColor(record.statusCode),
-                  fontWeight: FontWeight.w600,
-                )),
+            decoration: BoxDecoration(
+              color: AppColors.severitySurface(
+                context,
+                _statusSeverity(record.statusCode),
+              ),
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              border: Border.all(
+                color: AppColors.severityBorder(
+                  context,
+                  _statusSeverity(record.statusCode),
+                ),
+              ),
+            ),
+            child: Text(
+              '${record.statusCode}',
+              style: SecureappsTypography.labelSm(color: statusColor),
+            ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppTokens.space2),
           SizedBox(
             width: 50,
-            child: Text('${record.durationMs}ms',
-                style: bodySmall?.copyWith(color: cs.outline)),
+            child: Text(
+              '${record.durationMs}ms',
+              style: SecureappsTypography.codeSm(
+                color: AppColors.textTertiary(context),
+              ),
+            ),
           ),
-          SizedBox(
-            width: 24,
-            child: _sizeBadge(record.responseSize, cs),
-          ),
+          SizedBox(width: 24, child: _sizeBadge(record.responseSize, context)),
         ],
       ),
     );
   }
 
-  Widget _sizeBadge(int bytes, ColorScheme cs) {
+  Widget _sizeBadge(int bytes, BuildContext context) {
     if (bytes < 1024) {
-      return Text('$bytes B',
-          style: TextStyle(fontSize: 10, color: cs.outline));
+      return Text(
+        '$bytes B',
+        style: SecureappsTypography.labelSm(
+          color: AppColors.textTertiary(context),
+        ),
+      );
     }
     final kb = bytes ~/ 1024;
     if (kb < 1024) {
-      return Text('${kb}KB',
-          style: TextStyle(fontSize: 10, color: cs.outline));
+      return Text(
+        '${kb}KB',
+        style: SecureappsTypography.labelSm(
+          color: AppColors.textTertiary(context),
+        ),
+      );
     }
-    return Text('${kb ~/ 1024}MB',
-        style: TextStyle(fontSize: 10, color: cs.outline));
+    return Text(
+      '${kb ~/ 1024}MB',
+      style: SecureappsTypography.labelSm(
+        color: AppColors.textTertiary(context),
+      ),
+    );
   }
 }

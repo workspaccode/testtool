@@ -4,8 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../domain/models/scan_target.dart';
+import '../../../../domain/models/severity.dart';
 import '../../../state/ai_providers.dart';
 import '../../../state/scan_providers.dart';
+import '../../../theme/app_tokens.dart';
+import '../../../theme/typography.dart';
 import 'ai_chat/chat_settings_drawer.dart';
 import 'ai_chat/message_bubble.dart';
 
@@ -38,28 +41,48 @@ class _AiChatTabState extends ConsumerState<AiChatTab> {
     final errorCtx = ref.watch(errorContextProvider);
     final projectCtx = ref.watch(projectContextProvider);
 
-    final cs = Theme.of(context).colorScheme;
-
     return Scaffold(
+      backgroundColor: AppColors.window(context),
       appBar: AppBar(
-        title: Text(config?.type.displayName ?? 'No provider'),
+        backgroundColor: AppColors.window(context),
+        surfaceTintColor: Colors.transparent,
+        title: Text(
+          config?.type.displayName ?? 'No provider',
+          style: SecureappsTypography.labelMd(
+            color: AppColors.textPrimary(context),
+          ),
+        ),
         actions: [
           if (errorCtx != null)
             IconButton(
-              icon: const Icon(Icons.bug_report_outlined),
+              icon: Icon(
+                Icons.bug_report_outlined,
+                size: 18,
+                color: AppColors.severity(context, Severity.critical),
+              ),
               tooltip: 'Error context loaded',
               onPressed: () {},
             ),
           if (projectCtx != null)
             IconButton(
-              icon: const Icon(Icons.folder_outlined),
+              icon: Icon(
+                Icons.folder_outlined,
+                size: 18,
+                color: AppColors.textSecondary(context),
+              ),
               tooltip: 'Project context loaded',
               onPressed: () {},
             ),
-          Builder(builder: (ctx) => IconButton(
-            icon: const Icon(Icons.settings),
-            onPressed: () => Scaffold.of(ctx).openEndDrawer(),
-          )),
+          Builder(
+            builder: (ctx) => IconButton(
+              icon: Icon(
+                Icons.settings,
+                size: 18,
+                color: AppColors.textSecondary(context),
+              ),
+              onPressed: () => Scaffold.of(ctx).openEndDrawer(),
+            ),
+          ),
         ],
       ),
       endDrawer: const AiSettingsDrawer(),
@@ -68,21 +91,47 @@ class _AiChatTabState extends ConsumerState<AiChatTab> {
           // ── Project/Error context bar ──
           if (projectCtx != null || errorCtx != null)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              color: cs.tertiaryContainer.withValues(alpha: 0.3),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space3,
+                vertical: AppTokens.space2,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.surface(context),
+                border: Border(
+                  bottom: BorderSide(color: AppColors.hairline(context)),
+                ),
+              ),
               child: Row(
                 children: [
                   if (projectCtx != null) ...[
-                    Icon(Icons.folder, size: 14, color: cs.tertiary),
-                    const SizedBox(width: 4),
-                    Text('Project loaded', style: TextStyle(fontSize: 11, color: cs.tertiary)),
+                    Icon(
+                      Icons.folder,
+                      size: 14,
+                      color: AppColors.accent(context),
+                    ),
+                    const SizedBox(width: AppTokens.space1),
+                    Text(
+                      'Project loaded',
+                      style: SecureappsTypography.labelSm(
+                        color: AppColors.accent(context),
+                      ),
+                    ),
                   ],
                   if (projectCtx != null && errorCtx != null)
-                    const SizedBox(width: 12),
+                    const SizedBox(width: AppTokens.space3),
                   if (errorCtx != null) ...[
-                    Icon(Icons.bug_report, size: 14, color: cs.error),
-                    const SizedBox(width: 4),
-                    Text('Error loaded', style: TextStyle(fontSize: 11, color: cs.error)),
+                    Icon(
+                      Icons.bug_report,
+                      size: 14,
+                      color: AppColors.severity(context, Severity.critical),
+                    ),
+                    const SizedBox(width: AppTokens.space1),
+                    Text(
+                      'Error loaded',
+                      style: SecureappsTypography.labelSm(
+                        color: AppColors.severity(context, Severity.critical),
+                      ),
+                    ),
                   ],
                   const Spacer(),
                   TextButton(
@@ -90,7 +139,12 @@ class _AiChatTabState extends ConsumerState<AiChatTab> {
                       ref.read(errorContextProvider.notifier).state = null;
                       ref.read(projectContextProvider.notifier).state = null;
                     },
-                    child: const Text('Clear', style: TextStyle(fontSize: 11)),
+                    child: Text(
+                      'Clear',
+                      style: SecureappsTypography.labelSm(
+                        color: AppColors.textSecondary(context),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -99,13 +153,13 @@ class _AiChatTabState extends ConsumerState<AiChatTab> {
           // ── Messages ──
           Expanded(
             child: history.isEmpty
-                ? _emptyState(cs)
+                ? _emptyState(context)
                 : Scrollbar(
                     controller: _scrollController,
                     thumbVisibility: true,
                     child: ListView.builder(
                       controller: _scrollController,
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(AppTokens.space3),
                       itemCount: history.length,
                       itemBuilder: (_, i) => MessageBubble(message: history[i]),
                     ),
@@ -114,10 +168,17 @@ class _AiChatTabState extends ConsumerState<AiChatTab> {
 
           // ── Input area ──
           Container(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            padding: const EdgeInsets.fromLTRB(
+              AppTokens.space3,
+              AppTokens.space2,
+              AppTokens.space3,
+              AppTokens.space3,
+            ),
             decoration: BoxDecoration(
-              color: cs.surfaceContainerLow,
-              border: Border(top: BorderSide(color: cs.outlineVariant)),
+              color: AppColors.surface(context),
+              border: Border(
+                top: BorderSide(color: AppColors.hairline(context)),
+              ),
             ),
             child: SafeArea(
               top: false,
@@ -130,35 +191,49 @@ class _AiChatTabState extends ConsumerState<AiChatTab> {
                       minLines: 1,
                       maxLines: 5,
                       enabled: !_isLoading,
+                      style: SecureappsTypography.bodyMd(
+                        color: AppColors.textPrimary(context),
+                      ),
                       decoration: InputDecoration(
                         hintText: config == null
                             ? 'Configure AI provider in settings'
                             : 'Ask AI about scan results...',
+                        hintStyle: SecureappsTypography.bodyMd(
+                          color: AppColors.textTertiary(context),
+                        ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusLg,
+                          ),
                         ),
                         contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
+                          horizontal: AppTokens.space3,
+                          vertical: 10,
+                        ),
                         filled: true,
-                        fillColor: cs.surfaceContainerHighest,
+                        fillColor: AppColors.surfaceAlt(context),
                       ),
                       onSubmitted: (_isLoading || config == null)
                           ? null
                           : (_) => _send(),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppTokens.space2),
                   IconButton(
-                    onPressed:
-                        (_isLoading || config == null) ? null : _send,
+                    onPressed: (_isLoading || config == null) ? null : _send,
                     icon: _isLoading
                         ? SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: cs.primary),
+                              strokeWidth: 2,
+                              color: AppColors.accent(context),
+                            ),
                           )
-                        : Icon(Icons.send_rounded, color: cs.primary),
+                        : Icon(
+                            Icons.send_rounded,
+                            color: AppColors.accent(context),
+                          ),
                   ),
                 ],
               ),
@@ -169,20 +244,39 @@ class _AiChatTabState extends ConsumerState<AiChatTab> {
     );
   }
 
-  Widget _emptyState(ColorScheme cs) {
+  Widget _emptyState(BuildContext context) {
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.auto_awesome, size: 48, color: cs.outline),
-          const SizedBox(height: 16),
-          Text('AI Assistant', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceAlt(context),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.auto_awesome,
+              size: 24,
+              color: AppColors.accent(context),
+            ),
+          ),
+          const SizedBox(height: AppTokens.space4),
+          Text(
+            'AI Assistant',
+            style: SecureappsTypography.headingSm(
+              color: AppColors.textPrimary(context),
+            ),
+          ),
+          const SizedBox(height: AppTokens.space2),
           Text(
             'Select a provider in settings to start chatting.\n'
             'Use error context to auto-fix issues.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: cs.outline),
+            style: SecureappsTypography.bodyMd(
+              color: AppColors.textSecondary(context),
+            ),
           ),
         ],
       ),
@@ -208,11 +302,17 @@ class _AiChatTabState extends ConsumerState<AiChatTab> {
     setState(() => _isLoading = true);
 
     // Auto-read local skills and instructions (.claude/skills, .claudecode, .opencode, .gemini_instructions)
-    final localRules = await service.readLocalSkillsAndInstructions(projectPath);
+    final localRules = await service.readLocalSkillsAndInstructions(
+      projectPath,
+    );
 
-    final system = StringBuffer('You are a Flutter/Dart security expert assistant.');
+    final system = StringBuffer(
+      'You are a Flutter/Dart security expert assistant.',
+    );
     if (localRules.isNotEmpty) {
-      system.write('\n\nUse the following local project rules, skills, and coding instructions to guide your response:\n$localRules');
+      system.write(
+        '\n\nUse the following local project rules, skills, and coding instructions to guide your response:\n$localRules',
+      );
     }
     if (projectCtx != null) {
       system.write('\n\nCurrent project context:\n$projectCtx');
@@ -221,10 +321,14 @@ class _AiChatTabState extends ConsumerState<AiChatTab> {
       system.write('\n\nCurrent error to fix:\n$errorCtx');
     }
 
-    _streamSub = service.streamMessage(text, systemPrompt: system.toString())
-        .listen(null, onDone: () {
-      if (mounted) setState(() => _isLoading = false);
-    });
+    _streamSub = service
+        .streamMessage(text, systemPrompt: system.toString())
+        .listen(
+          null,
+          onDone: () {
+            if (mounted) setState(() => _isLoading = false);
+          },
+        );
     _streamSub!.onData((_) {
       if (mounted) {
         WidgetsBinding.instance.addPostFrameCallback((_) {

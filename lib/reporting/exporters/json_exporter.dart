@@ -35,6 +35,7 @@ class JsonExporter {
         GitUrlTarget v => {'kind': 'gitUrl', 'url': v.url.toString(), if (v.ref != null) 'ref': v.ref},
         ApkFileTarget v => {'kind': 'apkFile', 'path': v.absolutePath, 'sha256': v.sha256},
         LiveDeviceTarget v => {'kind': 'liveDevice', 'serial': v.adbSerial, 'package': v.packageName},
+        FileTarget v => {'kind': 'singleFile', 'path': v.absolutePath},
       };
 
   static Map<String, dynamic> _findingJson(Vulnerability f) => {

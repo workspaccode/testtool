@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../theme/colors.dart';
-import '../theme/tokens.dart';
+import '../theme/app_tokens.dart';
 import '../theme/typography.dart';
 
+/// Code / evidence viewer with optional title bar, language label, copy
+/// button, line numbers, and horizontal scroll. Theme-aware: GitHub-dark in
+/// dark mode, GitHub-light in light mode.
 class CodeBlock extends StatelessWidget {
   const CodeBlock({
     super.key,
@@ -26,9 +28,9 @@ class CodeBlock extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: SecureappsColors.darkCodeBg,
-        borderRadius: BorderRadius.circular(SecureappsTokens.radiusMd),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+        color: AppColors.codeBg(context),
+        borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+        border: Border.all(color: AppColors.hairlineStrong(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -36,13 +38,16 @@ class CodeBlock extends StatelessWidget {
           if (title != null || language != null)
             Container(
               padding: const EdgeInsets.symmetric(
-                horizontal: SecureappsTokens.space3,
-                vertical: SecureappsTokens.space2,
+                horizontal: AppTokens.space3,
+                vertical: AppTokens.space2,
               ),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
+                color: AppColors.surface(context),
                 borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(SecureappsTokens.radiusMd - 1),
+                  top: Radius.circular(AppTokens.radiusLg - 1),
+                ),
+                border: Border(
+                  bottom: BorderSide(color: AppColors.hairline(context)),
                 ),
               ),
               child: Row(
@@ -51,30 +56,40 @@ class CodeBlock extends StatelessWidget {
                     Expanded(
                       child: Text(
                         title!,
-                        style: SecureappsTypography.codeSm(color: SecureappsColors.darkCodeText),
+                        style: SecureappsTypography.codeSm(
+                          color: AppColors.textSecondary(context),
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   if (language != null)
                     Text(
                       language!.toUpperCase(),
-                      style: SecureappsTypography.labelSm(color: SecureappsColors.slate400),
+                      style: SecureappsTypography.labelSm(
+                        color: AppColors.textTertiary(context),
+                      ),
                     ),
-                  const SizedBox(width: SecureappsTokens.space2),
+                  const SizedBox(width: AppTokens.space2),
                   InkWell(
                     onTap: () {
                       Clipboard.setData(ClipboardData(text: code));
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Copied code to clipboard')),
+                        const SnackBar(
+                          content: Text('Copied code to clipboard'),
+                        ),
                       );
                     },
-                    child: const Icon(Icons.copy, size: 14, color: SecureappsColors.slate400),
+                    child: Icon(
+                      Icons.copy,
+                      size: 14,
+                      color: AppColors.textTertiary(context),
+                    ),
                   ),
                 ],
               ),
             ),
           Padding(
-            padding: const EdgeInsets.all(SecureappsTokens.space3),
+            padding: const EdgeInsets.all(AppTokens.space3),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Column(
@@ -88,12 +103,16 @@ class CodeBlock extends StatelessWidget {
                         width: 36,
                         child: Text(
                           '$lineNum',
-                          style: SecureappsTypography.codeSm(color: SecureappsColors.slate600),
+                          style: SecureappsTypography.codeSm(
+                            color: AppColors.textTertiary(context),
+                          ),
                         ),
                       ),
                       Text(
                         lines[i],
-                        style: SecureappsTypography.codeMd(color: SecureappsColors.darkCodeText),
+                        style: SecureappsTypography.codeMd(
+                          color: AppColors.codeText(context),
+                        ),
                       ),
                     ],
                   );

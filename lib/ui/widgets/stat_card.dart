@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../theme/macos_tokens.dart';
+import '../theme/app_tokens.dart';
 import '../theme/typography.dart';
 
+/// Dense stat tile for dashboards: icon + mono value + label.
+/// Color drives the icon only — the value stays primary so numbers read.
 class StatCard extends StatelessWidget {
   const StatCard({
     super.key,
@@ -23,14 +25,13 @@ class StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(MacosTokens.radiusLg),
+      borderRadius: BorderRadius.circular(AppTokens.radiusLg),
       child: Container(
-        padding: const EdgeInsets.all(MacosTokens.space4),
+        padding: const EdgeInsets.all(AppTokens.space4),
         decoration: BoxDecoration(
-          color: MacosContentBg.surface(context),
-          borderRadius: BorderRadius.circular(MacosTokens.radiusLg),
-          border: Border.all(color: MacosHairline.of(context)),
-          boxShadow: MacosTokens.cardShadow(context),
+          color: AppColors.surface(context),
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+          border: Border.all(color: AppColors.hairline(context)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -38,20 +39,23 @@ class StatCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(icon, color: color, size: 20),
+                Icon(icon, color: color, size: 18),
                 const Spacer(),
               ],
             ),
-            const SizedBox(height: MacosTokens.space2),
+            const SizedBox(height: AppTokens.space2),
             Text(
               value,
-              style: SecureappsTypography.displayLg(color: color),
+              style: SecureappsTypography.headingXl(
+                color: AppColors.textPrimary(context),
+              ),
             ),
-            const SizedBox(height: MacosTokens.space1),
+            const SizedBox(height: AppTokens.space1),
             Text(
-              label,
-              style: SecureappsTypography.bodySm(color: 
-                  MacosText.secondary(context)),
+              label.toUpperCase(),
+              style: SecureappsTypography.labelSm(
+                color: AppColors.textSecondary(context),
+              ),
             ),
           ],
         ),

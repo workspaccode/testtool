@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../../../domain/models/finding_tag.dart';
-import '../../../theme/macos_tokens.dart';
+import '../../../theme/app_tokens.dart';
 import '../../../theme/typography.dart';
 
 class TagPill extends StatelessWidget {
-  const TagPill({super.key, required this.tag, this.count, this.compact = false});
+  const TagPill({
+    super.key,
+    required this.tag,
+    this.count,
+    this.compact = false,
+  });
   final FindingTag tag;
   final int? count;
   final bool compact;
@@ -19,7 +24,7 @@ class TagPill extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: tag.color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(MacosTokens.radiusXs),
+        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
         border: Border.all(color: tag.color.withValues(alpha: 0.3), width: 0.6),
       ),
       child: Row(

@@ -7,6 +7,7 @@ import 'package:secureapps/services/ai/providers/claude_provider.dart';
 import 'package:secureapps/services/ai/providers/gemini_provider.dart';
 import 'package:secureapps/services/ai/providers/glm_provider.dart';
 import 'package:secureapps/services/ai/providers/minimax_provider.dart';
+import 'package:secureapps/services/ai/providers/ollama_provider.dart';
 import 'package:secureapps/services/ai/providers/openai_provider.dart';
 
 import 'cli_context.dart';
@@ -35,6 +36,7 @@ class CliAgent {
     providers[AiProviderType.glm] = GlmProvider();
     providers[AiProviderType.openai] = OpenAIProvider();
     providers[AiProviderType.deepseek] = OpenAIProvider.deepSeek();
+    providers[AiProviderType.ollama] = OllamaProvider();
 
     final envKey = Platform.environment['SECUREAPPS_API_KEY'];
     final envProvider = Platform.environment['SECUREAPPS_PROVIDER'];

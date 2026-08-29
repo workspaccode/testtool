@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../domain/models/finding_tag.dart';
 import '../../../../domain/models/vulnerability.dart';
 import '../../../state/ai_providers.dart';
-import '../../../theme/macos_tokens.dart';
+import '../../../theme/app_tokens.dart';
 import '../../../theme/typography.dart';
 import 'severity_chip.dart';
 import 'tag_pill.dart';
@@ -31,10 +31,14 @@ class _FindingTileState extends ConsumerState<FindingTile> {
   String _formatForCopy() {
     final buf = StringBuffer();
     buf.writeln('[${widget.finding.ruleId}] ${widget.finding.title}');
-    buf.writeln('Severity: ${widget.finding.severity.name.toUpperCase()}'
-        '${widget.finding.cvssScore != null ? ' (CVSS ${widget.finding.cvssScore!.toStringAsFixed(1)})' : ''}');
-    buf.writeln('Category: ${widget.finding.category.name.toUpperCase()}'
-        ' · Scanner: ${widget.finding.scannerName}');
+    buf.writeln(
+      'Severity: ${widget.finding.severity.name.toUpperCase()}'
+      '${widget.finding.cvssScore != null ? ' (CVSS ${widget.finding.cvssScore!.toStringAsFixed(1)})' : ''}',
+    );
+    buf.writeln(
+      'Category: ${widget.finding.category.name.toUpperCase()}'
+      ' · Scanner: ${widget.finding.scannerName}',
+    );
     if (widget.finding.location != null) {
       final loc = widget.finding.location!;
       buf.write('Location: ${loc.filePath}');
@@ -54,7 +58,11 @@ class _FindingTileState extends ConsumerState<FindingTile> {
     showMenu<String>(
       context: context,
       position: RelativeRect.fromLTRB(
-          position.dx, position.dy, position.dx, position.dy),
+        position.dx,
+        position.dy,
+        position.dx,
+        position.dy,
+      ),
       items: <PopupMenuEntry<String>>[
         const PopupMenuItem<String>(
           value: 'copy_details',
@@ -96,8 +104,9 @@ class _FindingTileState extends ConsumerState<FindingTile> {
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-              content: Text('Finding details copied to clipboard'),
-              duration: Duration(seconds: 1)),
+            content: Text('Finding details copied to clipboard'),
+            duration: Duration(seconds: 1),
+          ),
         );
       } else if (value == 'copy_path' && loc != null) {
         final refStr = StringBuffer(loc.filePath);
@@ -108,7 +117,9 @@ class _FindingTileState extends ConsumerState<FindingTile> {
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-              content: Text('File path copied'), duration: Duration(seconds: 1)),
+            content: Text('File path copied'),
+            duration: Duration(seconds: 1),
+          ),
         );
       } else if (value == 'ask_ai') {
         ref.read(errorContextProvider.notifier).state =
@@ -116,8 +127,9 @@ class _FindingTileState extends ConsumerState<FindingTile> {
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-              content: Text('Finding sent to AI — open AI tab'),
-              duration: Duration(seconds: 2)),
+            content: Text('Finding sent to AI — open AI tab'),
+            duration: Duration(seconds: 2),
+          ),
         );
       }
     });
@@ -127,13 +139,11 @@ class _FindingTileState extends ConsumerState<FindingTile> {
   Widget build(BuildContext context) {
     final isSelected = widget.selected;
     final domain = FindingTag.fromVulnerability(widget.finding).domain;
-    final domainColor = domain.accent;
+    final domainColor = AppColors.domainSeverity(context, domain);
 
     final bgColor = isSelected
-        ? MacosTokens.accent.withValues(alpha: 0.14)
-        : (_isHovered
-            ? MacosContentBg.surfaceAlt(context)
-            : Colors.transparent);
+        ? AppColors.accent(context).withValues(alpha: 0.14)
+        : (_isHovered ? AppColors.surfaceAlt(context) : Colors.transparent);
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -150,7 +160,7 @@ class _FindingTileState extends ConsumerState<FindingTile> {
           decoration: BoxDecoration(
             color: bgColor,
             border: Border(
-              bottom: BorderSide(color: MacosHairline.of(context)),
+              bottom: BorderSide(color: AppColors.hairline(context)),
               left: BorderSide(
                 color: isSelected ? domainColor : Colors.transparent,
                 width: 3,
@@ -170,8 +180,9 @@ class _FindingTileState extends ConsumerState<FindingTile> {
                       widget.finding.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: SecureappsTypography.bodyLg(color: 
-                          MacosText.primary(context)),
+                      style: SecureappsTypography.bodyLg(
+                        color: AppColors.textPrimary(context),
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Wrap(
@@ -180,8 +191,9 @@ class _FindingTileState extends ConsumerState<FindingTile> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         TagPill(
-                            tag: FindingTag.fromVulnerability(widget.finding),
-                            compact: true),
+                          tag: FindingTag.fromVulnerability(widget.finding),
+                          compact: true,
+                        ),
                         _meta(context, widget.finding.ruleId, Icons.tag),
                         if (widget.finding.affectedPackage != null)
                           _meta(
@@ -208,17 +220,19 @@ class _FindingTileState extends ConsumerState<FindingTile> {
   }
 
   Widget _meta(BuildContext context, String text, IconData icon) {
-    final c = MacosText.secondary(context);
+    final c = AppColors.textSecondary(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 11, color: c),
         const SizedBox(width: 4),
         Flexible(
-          child: Text(text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: SecureappsTypography.bodySm(color: c)),
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: SecureappsTypography.bodySm(color: c),
+          ),
         ),
       ],
     );

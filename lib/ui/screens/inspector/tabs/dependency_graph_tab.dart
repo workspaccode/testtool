@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../domain/models/severity.dart';
 import '../../../../domain/models/vulnerability.dart';
 import '../../../state/scan_providers.dart';
+import '../../../theme/app_tokens.dart';
+import '../../../theme/typography.dart';
 
 class DependencyGraphTab extends ConsumerStatefulWidget {
   const DependencyGraphTab({super.key});
@@ -31,11 +33,22 @@ class _DependencyGraphTabState extends ConsumerState<DependencyGraphTab> {
   Widget build(BuildContext context) {
     final result = ref.watch(latestResultProvider);
     if (result == null) {
-      return const Center(child: Text('No scan results yet.'));
+      return Center(
+        child: Text(
+          'No scan results yet.',
+          style: SecureappsTypography.bodyMd(
+            color: AppColors.textSecondary(context),
+          ),
+        ),
+      );
     }
 
-    final scaFindings = result.findings.where((f) => f.category == ScanCategory.sca).toList();
-    final hostFindings = result.findings.where((f) => f.category == ScanCategory.host).toList();
+    final scaFindings = result.findings
+        .where((f) => f.category == ScanCategory.sca)
+        .toList();
+    final hostFindings = result.findings
+        .where((f) => f.category == ScanCategory.host)
+        .toList();
 
     final packages = <String, List<Vulnerability>>{};
     for (final f in scaFindings) {
@@ -52,24 +65,42 @@ class _DependencyGraphTabState extends ConsumerState<DependencyGraphTab> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Dependency Tree — ${packages.length} package${packages.length != 1 ? "s" : ""} with issues',
-                style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 12),
+            Text(
+              'Dependency Tree — ${packages.length} package${packages.length != 1 ? "s" : ""} with issues',
+              style: SecureappsTypography.headingSm(
+                color: AppColors.textPrimary(context),
+              ),
+            ),
+            const SizedBox(height: AppTokens.space3),
             if (packages.isEmpty)
-              _emptyState(Icons.check_circle_outline, 'All dependencies up to date — no CVEs found', Theme.of(context))
+              _emptyState(
+                context,
+                Icons.check_circle_outline,
+                'All dependencies up to date — no CVEs found',
+              )
             else
-              ...packages.entries.map((e) => _PackageNode(
-                    packageName: e.key,
-                    vulnerabilities: e.value,
-                    version: e.value.first.affectedVersion,
-                    fixedVersion: e.value.first.fixedVersion,
-                  )),
-            const SizedBox(height: 24),
-            Text('Host Machine Audit — ${hostFindings.length} issue${hostFindings.length != 1 ? "s" : ""}',
-                style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 12),
+              ...packages.entries.map(
+                (e) => _PackageNode(
+                  packageName: e.key,
+                  vulnerabilities: e.value,
+                  version: e.value.first.affectedVersion,
+                  fixedVersion: e.value.first.fixedVersion,
+                ),
+              ),
+            const SizedBox(height: AppTokens.space6),
+            Text(
+              'Host Machine Audit — ${hostFindings.length} issue${hostFindings.length != 1 ? "s" : ""}',
+              style: SecureappsTypography.headingSm(
+                color: AppColors.textPrimary(context),
+              ),
+            ),
+            const SizedBox(height: AppTokens.space3),
             if (hostFindings.isEmpty)
-              _emptyState(Icons.computer, 'Host environment looks good', Theme.of(context))
+              _emptyState(
+                context,
+                Icons.computer,
+                'Host environment looks good',
+              )
             else
               ...hostFindings.map((f) => _HostFindingCard(finding: f)),
           ],
@@ -78,21 +109,29 @@ class _DependencyGraphTabState extends ConsumerState<DependencyGraphTab> {
     );
   }
 
-  Widget _emptyState(IconData icon, String message, ThemeData theme) {
-    final cs = theme.colorScheme;
+  Widget _emptyState(BuildContext context, IconData icon, String message) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 20),
+      padding: const EdgeInsets.symmetric(vertical: AppTokens.space4),
       decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
+        color: AppColors.surface(context),
+        borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
       child: Column(
         children: [
-          Icon(icon, size: 28, color: Colors.green.shade600),
-          const SizedBox(height: 8),
-          Text(message,
-              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+          Icon(
+            icon,
+            size: 28,
+            color: AppColors.severity(context, Severity.low),
+          ),
+          const SizedBox(height: AppTokens.space2),
+          Text(
+            message,
+            style: SecureappsTypography.bodyMd(
+              color: AppColors.textSecondary(context),
+            ),
+          ),
         ],
       ),
     );
@@ -120,58 +159,91 @@ class _PackageNodeState extends State<_PackageNode> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final maxSeverity = widget.vulnerabilities.map((v) => v.severity.score).reduce((a, b) => a > b ? a : b);
-    final color = Severity.values.firstWhere((s) => s.score == maxSeverity, orElse: () => Severity.info).colorValue;
+    final maxSeverity = widget.vulnerabilities
+        .map((v) => v.severity.score)
+        .reduce((a, b) => a > b ? a : b);
+    final severity = Severity.values.firstWhere(
+      (s) => s.score == maxSeverity,
+      orElse: () => Severity.info,
+    );
+    final color = AppColors.severity(context, severity);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppTokens.space2),
       child: Container(
         decoration: BoxDecoration(
-          color: cs.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(8),
-          border: Border(left: BorderSide(color: Color(color), width: 3)),
+          color: AppColors.surface(context),
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+          border: Border(
+            left: BorderSide(color: color, width: 3),
+            top: BorderSide(color: AppColors.hairline(context)),
+            right: BorderSide(color: AppColors.hairline(context)),
+            bottom: BorderSide(color: AppColors.hairline(context)),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             InkWell(
               onTap: () => setState(() => _expanded = !_expanded),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AppTokens.radiusLg),
+              ),
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(AppTokens.space3),
                 child: Row(
                   children: [
                     Icon(
                       _expanded ? Icons.expand_more : Icons.chevron_right,
                       size: 20,
-                      color: cs.onSurfaceVariant,
+                      color: AppColors.textSecondary(context),
                     ),
-                    const SizedBox(width: 8),
-                    Icon(Icons.extension, size: 20, color: Color(color)),
-                    const SizedBox(width: 8),
-                    Text(widget.packageName, style: Theme.of(context).textTheme.titleSmall),
+                    const SizedBox(width: AppTokens.space2),
+                    Icon(Icons.extension, size: 20, color: color),
+                    const SizedBox(width: AppTokens.space2),
+                    Text(
+                      widget.packageName,
+                      style: SecureappsTypography.headingSm(
+                        color: AppColors.textPrimary(context),
+                      ),
+                    ),
                     if (widget.version != null) ...[
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppTokens.space2),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: cs.primary.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
                         ),
-                        child: Text('v${widget.version}', style: const TextStyle(fontSize: 11)),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceAlt(context),
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusXs,
+                          ),
+                        ),
+                        child: Text(
+                          'v${widget.version}',
+                          style: SecureappsTypography.codeSm(
+                            color: AppColors.textSecondary(context),
+                          ),
+                        ),
                       ),
                     ],
                     const Spacer(),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTokens.space2,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
-                        color: Color(color).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
+                        color: AppColors.severitySurface(context, severity),
+                        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                        border: Border.all(
+                          color: AppColors.severityBorder(context, severity),
+                        ),
                       ),
                       child: Text(
                         '${widget.vulnerabilities.length} CVE${widget.vulnerabilities.length > 1 ? "s" : ""}',
-                        style: TextStyle(fontSize: 11, color: Color(color)),
+                        style: SecureappsTypography.labelSm(color: color),
                       ),
                     ),
                   ],
@@ -182,7 +254,9 @@ class _PackageNodeState extends State<_PackageNode> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(36, 0, 12, 12),
                 child: Column(
-                  children: widget.vulnerabilities.map((v) => _CveRow(vulnerability: v)).toList(),
+                  children: widget.vulnerabilities
+                      .map((v) => _CveRow(vulnerability: v))
+                      .toList(),
                 ),
               ),
           ],
@@ -198,10 +272,10 @@ class _CveRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sevColor = Color(vulnerability.severity.colorValue);
+    final sevColor = AppColors.severity(context, vulnerability.severity);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -219,28 +293,35 @@ class _CveRow extends StatelessWidget {
                   children: [
                     Text(
                       vulnerability.cveId ?? vulnerability.ruleId,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
+                      style: SecureappsTypography.codeSm(
                         color: sevColor,
-                        fontSize: 13,
-                      ),
+                      ).copyWith(fontWeight: FontWeight.bold),
                     ),
                     if (vulnerability.cvssScore != null) ...[
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppTokens.space2),
                       Text(
                         'CVSS ${vulnerability.cvssScore!.toStringAsFixed(1)}',
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: SecureappsTypography.bodySm(
+                          color: AppColors.textSecondary(context),
+                        ),
                       ),
                     ],
                   ],
                 ),
-                Text(vulnerability.title, style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  vulnerability.title,
+                  style: SecureappsTypography.bodySm(
+                    color: AppColors.textPrimary(context),
+                  ),
+                ),
                 if (vulnerability.fixedVersion != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       'Fix: upgrade to v${vulnerability.fixedVersion}',
-                      style: TextStyle(fontSize: 11, color: Colors.green.shade700),
+                      style: SecureappsTypography.bodySm(
+                        color: AppColors.severity(context, Severity.low),
+                      ),
                     ),
                   ),
               ],
@@ -258,24 +339,28 @@ class _HostFindingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final sevColor = Color(finding.severity.colorValue);
+    final sevColor = AppColors.severity(context, finding.severity);
     final icon = _iconForRule(finding.ruleId);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppTokens.space2),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppTokens.space3),
         decoration: BoxDecoration(
-          color: cs.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(8),
-          border: Border(left: BorderSide(color: sevColor, width: 3)),
+          color: AppColors.surface(context),
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+          border: Border(
+            left: BorderSide(color: sevColor, width: 3),
+            top: BorderSide(color: AppColors.hairline(context)),
+            right: BorderSide(color: AppColors.hairline(context)),
+            bottom: BorderSide(color: AppColors.hairline(context)),
+          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(icon, size: 20, color: sevColor),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppTokens.space3),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -283,35 +368,68 @@ class _HostFindingCard extends StatelessWidget {
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
-                          color: sevColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(4),
+                          color: AppColors.severitySurface(
+                            context,
+                            finding.severity,
+                          ),
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusXs,
+                          ),
+                          border: Border.all(
+                            color: AppColors.severityBorder(
+                              context,
+                              finding.severity,
+                            ),
+                          ),
                         ),
                         child: Text(
                           finding.ruleId,
-                          style: TextStyle(fontSize: 10, color: sevColor, fontWeight: FontWeight.bold),
+                          style: SecureappsTypography.labelSm(color: sevColor),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Text(finding.severity.name.toUpperCase(),
-                          style: TextStyle(fontSize: 10, color: sevColor)),
+                      const SizedBox(width: AppTokens.space2),
+                      Text(
+                        finding.severity.name.toUpperCase(),
+                        style: SecureappsTypography.labelSm(color: sevColor),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(finding.title,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 2),
-                  Text(finding.description, style: Theme.of(context).textTheme.bodySmall),
+                  const SizedBox(height: AppTokens.space1),
+                  Text(
+                    finding.title,
+                    style: SecureappsTypography.labelMd(
+                      color: AppColors.textPrimary(context),
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.space1),
+                  Text(
+                    finding.description,
+                    style: SecureappsTypography.bodySm(
+                      color: AppColors.textSecondary(context),
+                    ),
+                  ),
                   if (finding.remediation != null) ...[
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppTokens.space1),
                     Row(
                       children: [
-                        Icon(Icons.auto_fix_high, size: 14, color: Colors.green.shade700),
-                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.auto_fix_high,
+                          size: 14,
+                          color: AppColors.severity(context, Severity.low),
+                        ),
+                        const SizedBox(width: AppTokens.space1),
                         Expanded(
-                          child: Text(finding.remediation!,
-                              style: TextStyle(fontSize: 11, color: Colors.green.shade700)),
+                          child: Text(
+                            finding.remediation!,
+                            style: SecureappsTypography.bodySm(
+                              color: AppColors.severity(context, Severity.low),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -334,5 +452,3 @@ class _HostFindingCard extends StatelessWidget {
     return Icons.computer;
   }
 }
-
-

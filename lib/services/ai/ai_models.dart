@@ -4,7 +4,8 @@ enum AiProviderType {
   minimax,
   glm,
   openai,
-  deepseek;
+  deepseek,
+  ollama;
 
   String get displayName {
     switch (this) {
@@ -14,6 +15,7 @@ enum AiProviderType {
       case AiProviderType.glm: return 'GLM';
       case AiProviderType.openai: return 'OpenAI';
       case AiProviderType.deepseek: return 'DeepSeek';
+      case AiProviderType.ollama: return 'Ollama (local)';
     }
   }
 
@@ -25,6 +27,13 @@ enum AiProviderType {
       case AiProviderType.glm: return ['glm-4-plus', 'glm-4-flash'];
       case AiProviderType.openai: return ['gpt-4o', 'gpt-4o-mini', 'o3-mini'];
       case AiProviderType.deepseek: return ['deepseek-chat', 'deepseek-reasoner'];
+      case AiProviderType.ollama:
+        return [
+          // Local (default endpoint 127.0.0.1:11434)
+          'glm-5.2', 'glm-4.5', 'qwen3:8b',
+          // Ollama Cloud (https://ollama.com/v1)
+          'qwen3-coder:480b', 'gpt-oss:120b', 'deepseek-v3.1:67b',
+        ];
     }
   }
 }

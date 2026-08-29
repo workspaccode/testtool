@@ -6,9 +6,13 @@ import '../../domain/models/scan_target.dart';
 import '../../orchestrator/progress_bus.dart';
 import '../../orchestrator/scan_orchestrator.dart';
 
-final progressBusProvider = Provider<ProgressBus>((ref) => getIt<ProgressBus>());
+final progressBusProvider = Provider<ProgressBus>(
+  (ref) => getIt<ProgressBus>(),
+);
 
-final orchestratorProvider = Provider<ScanOrchestrator>((ref) => getIt<ScanOrchestrator>());
+final orchestratorProvider = Provider<ScanOrchestrator>(
+  (ref) => getIt<ScanOrchestrator>(),
+);
 
 final activeTargetProvider = StateProvider<ScanTarget?>((ref) => null);
 

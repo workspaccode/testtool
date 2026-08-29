@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../services/proxy/proxy_service.dart';
+import '../../../../theme/app_tokens.dart';
+import '../../../../theme/typography.dart';
 
 class NetworkControlBar extends StatelessWidget {
   const NetworkControlBar({
@@ -20,39 +22,46 @@ class NetworkControlBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
     final running = state == ProxyState.running;
-    final loading = state == ProxyState.starting || state == ProxyState.stopping;
+    final loading =
+        state == ProxyState.starting || state == ProxyState.stopping;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTokens.space4,
+        vertical: AppTokens.space2,
+      ),
       decoration: BoxDecoration(
-        color: cs.surfaceContainerLow,
-        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+        color: AppColors.surface(context),
+        border: Border(bottom: BorderSide(color: AppColors.hairline(context))),
       ),
       child: Row(
         children: [
-          _StatusIndicator(cs: cs, running: running, loading: loading),
-          const SizedBox(width: 12),
-          Text('Proxy: ${running ? '127.0.0.1:8888' : 'Stopped'}',
-              style: Theme.of(context).textTheme.bodyMedium),
+          _StatusIndicator(running: running, loading: loading),
+          const SizedBox(width: AppTokens.space3),
+          Text(
+            'Proxy: ${running ? '127.0.0.1:8888' : 'Stopped'}',
+            style: SecureappsTypography.codeSm(
+              color: AppColors.textPrimary(context),
+            ),
+          ),
           const Spacer(),
-          Text('$recordCount requests',
-              style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(width: 8),
+          Text(
+            '$recordCount requests',
+            style: SecureappsTypography.bodySm(
+              color: AppColors.textSecondary(context),
+            ),
+          ),
+          const SizedBox(width: AppTokens.space2),
           TextButton.icon(
             onPressed: loading ? null : () => onClear(),
             icon: const Icon(Icons.delete_outline, size: 18),
             label: const Text('Clear'),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppTokens.space1),
           FilledButton.tonalIcon(
             onPressed: loading ? null : () => onToggle(!running),
-            icon: Icon(
-              running ? Icons.stop : Icons.play_arrow,
-              size: 18,
-            ),
+            icon: Icon(running ? Icons.stop : Icons.play_arrow, size: 18),
             label: Text(running ? 'Stop' : 'Capture'),
           ),
         ],
@@ -62,25 +71,21 @@ class NetworkControlBar extends StatelessWidget {
 }
 
 class _StatusIndicator extends StatelessWidget {
-  const _StatusIndicator({required this.cs, required this.running, required this.loading});
-
-  final ColorScheme cs;
+  const _StatusIndicator({required this.running, required this.loading});
   final bool running;
   final bool loading;
 
   @override
   Widget build(BuildContext context) {
+    final color = loading
+        ? AppColors.textTertiary(context)
+        : running
+        ? AppColors.success(context)
+        : AppColors.textTertiary(context);
     return Container(
       width: 10,
       height: 10,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: loading
-            ? Colors.orange
-            : running
-                ? Colors.green
-                : cs.outline,
-      ),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
       child: loading
           ? Center(
               child: SizedBox(
@@ -88,7 +93,7 @@ class _StatusIndicator extends StatelessWidget {
                 height: 6,
                 child: CircularProgressIndicator(
                   strokeWidth: 1.5,
-                  color: Colors.white,
+                  color: AppColors.window(context),
                 ),
               ),
             )

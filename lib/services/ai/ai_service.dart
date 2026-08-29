@@ -13,6 +13,7 @@ import 'providers/claude_provider.dart';
 import 'providers/gemini_provider.dart';
 import 'providers/glm_provider.dart';
 import 'providers/minimax_provider.dart';
+import 'providers/ollama_provider.dart';
 import 'providers/openai_provider.dart';
 
 class AiService {
@@ -36,6 +37,7 @@ class AiService {
     providers[AiProviderType.glm] = GlmProvider();
     providers[AiProviderType.openai] = OpenAIProvider();
     providers[AiProviderType.deepseek] = OpenAIProvider.deepSeek();
+    providers[AiProviderType.ollama] = OllamaProvider();
   }
 
   static Future<Box<String>> _openBox() async {

@@ -15,8 +15,9 @@ import '../../../reporting/exporters/html_exporter.dart';
 import '../../../reporting/exporters/json_exporter.dart';
 import '../../../reporting/exporters/sarif_exporter.dart';
 import '../../state/scan_providers.dart';
-import '../../theme/macos_tokens.dart';
+import '../../theme/app_tokens.dart';
 import '../../theme/typography.dart';
+import '../../widgets/app_title_bar.dart';
 import 'widgets/cve_detail_panel.dart';
 import 'widgets/finding_tile.dart';
 
@@ -77,22 +78,28 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
   List<Vulnerability> _applyFilters(List<Vulnerability> all) {
     var f = all;
     if (_domainFilter != null) {
-      f = f.where((v) => FindingTag.fromVulnerability(v).domain == _domainFilter).toList();
+      f = f
+          .where((v) => FindingTag.fromVulnerability(v).domain == _domainFilter)
+          .toList();
     }
     if (_severityFilter != null) {
       f = f.where((v) => v.severity == _severityFilter).toList();
     }
     if (_tagFilter != null) {
-      f = f.where((v) => FindingTag.fromVulnerability(v) == _tagFilter).toList();
+      f = f
+          .where((v) => FindingTag.fromVulnerability(v) == _tagFilter)
+          .toList();
     }
     if (_search.isNotEmpty) {
       final q = _search.toLowerCase();
       f = f
-          .where((v) =>
-              v.title.toLowerCase().contains(q) ||
-              v.ruleId.toLowerCase().contains(q) ||
-              (v.affectedPackage?.toLowerCase().contains(q) ?? false) ||
-              (v.location?.filePath.toLowerCase().contains(q) ?? false))
+          .where(
+            (v) =>
+                v.title.toLowerCase().contains(q) ||
+                v.ruleId.toLowerCase().contains(q) ||
+                (v.affectedPackage?.toLowerCase().contains(q) ?? false) ||
+                (v.location?.filePath.toLowerCase().contains(q) ?? false),
+          )
           .toList();
     }
     f.sort((a, b) => b.severity.score.compareTo(a.severity.score));
@@ -149,8 +156,11 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
       _domainFilter == null
           ? all
           : all
-              .where((v) => FindingTag.fromVulnerability(v).domain == _domainFilter)
-              .toList(),
+                .where(
+                  (v) =>
+                      FindingTag.fromVulnerability(v).domain == _domainFilter,
+                )
+                .toList(),
     );
 
     final searchIntent = const SearchIntent();
@@ -159,9 +169,11 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
     return Shortcuts(
       shortcuts: <ShortcutActivator, Intent>{
         const SingleActivator(LogicalKeyboardKey.escape): escapeIntent,
-        SingleActivator(LogicalKeyboardKey.keyF,
-                control: !Platform.isMacOS, meta: Platform.isMacOS):
-            searchIntent,
+        SingleActivator(
+          LogicalKeyboardKey.keyF,
+          control: !Platform.isMacOS,
+          meta: Platform.isMacOS,
+        ): searchIntent,
       },
       child: Actions(
         actions: <Type, Action<Intent>>{
@@ -185,7 +197,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
         child: Focus(
           autofocus: true,
           child: Scaffold(
-            backgroundColor: MacosContentBg.of(context),
+            backgroundColor: AppColors.window(context),
             body: Column(
               children: [
                 _titleBar(context, result),
@@ -200,10 +212,14 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                           children: [
                             _sidebar(context, domainGroups, counts, tagCounts),
                             Container(
-                                width: 1, color: MacosHairline.of(context)),
+                              width: 1,
+                              color: AppColors.hairline(context),
+                            ),
                             _findingsList(context, filtered),
                             Container(
-                                width: 1, color: MacosHairline.of(context)),
+                              width: 1,
+                              color: AppColors.hairline(context),
+                            ),
                             Expanded(
                               child: _selected == null
                                   ? _detailEmpty(context)
@@ -222,8 +238,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                               top: 12,
                               left: 12,
                               child: CircleAvatar(
-                                backgroundColor:
-                                    MacosContentBg.surface(context),
+                                backgroundColor: AppColors.surface(context),
                                 child: IconButton(
                                   icon: const Icon(Icons.arrow_back),
                                   onPressed: () =>
@@ -238,10 +253,17 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
 
                       return Row(
                         children: [
-                          _sidebar(context, domainGroups, counts, tagCounts,
-                              compact: true),
+                          _sidebar(
+                            context,
+                            domainGroups,
+                            counts,
+                            tagCounts,
+                            compact: true,
+                          ),
                           Container(
-                              width: 1, color: MacosHairline.of(context)),
+                            width: 1,
+                            color: AppColors.hairline(context),
+                          ),
                           Expanded(child: _findingsList(context, filtered)),
                         ],
                       );
@@ -256,7 +278,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
     );
   }
 
-  // ── Title bar (macOS traffic-light style header) ─────────────────────
+  // ── Title bar (shared chrome + results chips) ────────────────────────
   Widget _titleBar(BuildContext context, ScanResult result) {
     final activeEngines = result.outcomes
         .where((o) => o.status != ScannerStatus.skipped)
@@ -264,74 +286,64 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
     final totalEngines = result.outcomes.length;
     final isPartial = activeEngines < totalEngines;
 
-    return Container(
-      height: MacosTokens.titleBarHeight,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: MacosSidebarBg.of(context),
-        border: Border(bottom: BorderSide(color: MacosHairline.of(context))),
+    Widget chip(String text, Color color, Color bg, Color border) => Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTokens.space2,
+        vertical: 2,
       ),
-      child: Row(
-        children: [
-          IconButton(
-            icon: const Icon(Icons.arrow_back, size: 20),
-            tooltip: 'Back',
-            onPressed: () => context.go('/'),
-          ),
-          const SizedBox(width: 8),
-          Icon(Icons.shield_outlined,
-              size: 18, color: MacosTokens.accent),
-          const SizedBox(width: 6),
-          Text('Results',
-              style: SecureappsTypography.headingMd(
-                  color: MacosText.primary(context))),
-          const SizedBox(width: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              color: MacosContentBg.surfaceAlt(context),
-              borderRadius: BorderRadius.circular(MacosTokens.radiusSm),
-            ),
-            child: Text(
-              '${result.findings.length} findings',
-              style: SecureappsTypography.labelSm(
-                  color: MacosText.secondary(context)),
-            ),
-          ),
-          if (isPartial) ...[
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: const Color(0x1AFF9500),
-                borderRadius: BorderRadius.circular(MacosTokens.radiusSm),
-                border: Border.all(color: const Color(0xFFFF9500), width: 0.8),
-              ),
-              child: Text(
-                'Partial · $activeEngines/$totalEngines engines',
-                style: SecureappsTypography.labelSm(color: const Color(0xFFFF9500)),
-              ),
-            ),
-          ],
-          const Spacer(),
-          IconButton(
-            tooltip: 'Open Inspector',
-            icon: const Icon(Icons.analytics_outlined, size: 18),
-            onPressed: () => context.push('/inspector'),
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'Export',
-            icon: const Icon(Icons.download, size: 18),
-            onSelected: (format) => _export(context, result, format),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'json', child: Text('Export JSON')),
-              PopupMenuItem(
-                  value: 'sarif', child: Text('Export SARIF (VS Code)')),
-              PopupMenuItem(value: 'html', child: Text('Export HTML')),
-            ],
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        border: Border.all(color: border, width: 0.8),
+      ),
+      child: Text(text, style: SecureappsTypography.labelSm(color: color)),
+    );
+
+    return AppTitleBar(
+      title: 'Results',
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back, size: 18),
+        tooltip: 'Back',
+        onPressed: () => context.go('/'),
+      ),
+      breadcrumb: [
+        const SizedBox(width: AppTokens.space2),
+        chip(
+          '${result.findings.length} findings',
+          AppColors.textSecondary(context),
+          AppColors.surfaceAlt(context),
+          AppColors.hairline(context),
+        ),
+        if (isPartial) ...[
+          const SizedBox(width: AppTokens.space2),
+          chip(
+            'Partial · $activeEngines/$totalEngines engines',
+            AppColors.severity(context, Severity.high),
+            AppColors.severitySurface(context, Severity.high),
+            AppColors.severityBorder(context, Severity.high),
           ),
         ],
-      ),
+      ],
+      actions: [
+        IconButton(
+          tooltip: 'Open Inspector',
+          icon: const Icon(Icons.analytics_outlined, size: 18),
+          onPressed: () => context.push('/inspector'),
+        ),
+        PopupMenuButton<String>(
+          tooltip: 'Export',
+          icon: const Icon(Icons.download, size: 18),
+          onSelected: (format) => _export(context, result, format),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'json', child: Text('Export JSON')),
+            PopupMenuItem(
+              value: 'sarif',
+              child: Text('Export SARIF (VS Code)'),
+            ),
+            PopupMenuItem(value: 'html', child: Text('Export HTML')),
+          ],
+        ),
+      ],
     );
   }
 
@@ -344,19 +356,18 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
     bool compact = false,
   }) {
     final width = compact
-        ? MacosTokens.sidebarWidthCompact
-        : MacosTokens.sidebarWidth;
+        ? AppTokens.sidebarWidthCompact
+        : AppTokens.sidebarWidth;
 
     return Container(
       width: width,
-      color: MacosSidebarBg.of(context),
+      color: AppColors.sidebar(context),
       child: Scrollbar(
         controller: _sidebarScroll,
         thumbVisibility: true,
         child: ListView(
           controller: _sidebarScroll,
-          padding: const EdgeInsets.symmetric(
-              horizontal: 8, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
           children: [
             // All findings row
             _sidebarHeader(context),
@@ -381,7 +392,8 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
               const SizedBox(height: 16),
               _sectionLabel(context, 'CATEGORIES'),
               const SizedBox(height: 6),
-              for (final entry in (tagCounts.entries.toList()
+              for (final entry
+                  in (tagCounts.entries.toList()
                     ..sort((a, b) => b.value.compareTo(a.value)))) ...[
                 _tagRow(context, entry.key, entry.value),
                 const SizedBox(height: 2),
@@ -399,7 +411,8 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
       child: Text(
         'Findings',
         style: SecureappsTypography.headingSm(
-            color: MacosText.primary(context)),
+          color: AppColors.textPrimary(context),
+        ),
       ),
     );
   }
@@ -409,20 +422,22 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Text(
         text,
-        style: SecureappsTypography.labelSm(color: 
-            MacosText.tertiary(context)),
+        style: SecureappsTypography.labelSm(
+          color: AppColors.textTertiary(context),
+        ),
       ),
     );
   }
 
   Widget _allRow(BuildContext context, SeverityCounts counts) {
     final total = counts.total;
-    final active = _domainFilter == null && _severityFilter == null && _tagFilter == null;
+    final active =
+        _domainFilter == null && _severityFilter == null && _tagFilter == null;
     return _sidebarRow(
       context: context,
       selected: active,
       icon: Icons.inbox_outlined,
-      iconColor: MacosTokens.accent,
+      iconColor: AppColors.accent(context),
       label: 'All Findings',
       count: total,
       onTap: () => setState(() {
@@ -439,11 +454,12 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
       context: context,
       selected: selected,
       icon: g.domain.icon,
-      iconColor: g.domain.accent,
+      iconColor: AppColors.domainSeverity(context, g.domain),
       label: g.domain.label,
       count: g.findings.length,
-      trailingBadge:
-          g.hasCritical ? const _DotBadge(color: Color(0xFFFF3B30)) : null,
+      trailingBadge: g.hasCritical
+          ? _DotBadge(color: AppColors.severity(context, Severity.critical))
+          : null,
       onTap: () => setState(() {
         _domainFilter = selected ? null : g.domain;
         _severityFilter = null;
@@ -454,7 +470,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
 
   Widget _severityRow(BuildContext context, Severity sev, int count) {
     final selected = _severityFilter == sev;
-    final color = Color(sev.colorValue);
+    final color = AppColors.severity(context, sev);
     return _sidebarRow(
       context: context,
       selected: selected,
@@ -466,9 +482,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
       onTap: count == 0
           ? null
           : () => setState(() {
-                _severityFilter = selected ? null : sev;
-                _tagFilter = null;
-              }),
+              _severityFilter = selected ? null : sev;
+              _tagFilter = null;
+            }),
     );
   }
 
@@ -500,18 +516,18 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
     VoidCallback? onTap,
   }) {
     final bg = selected
-        ? MacosTokens.accent.withValues(alpha: 0.18)
+        ? AppColors.accent(context).withValues(alpha: 0.18)
         : Colors.transparent;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(MacosTokens.radiusSm),
+      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       child: Opacity(
         opacity: dimmed ? 0.45 : 1.0,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: BorderRadius.circular(MacosTokens.radiusSm),
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
           ),
           child: Row(
             children: [
@@ -523,9 +539,10 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: SecureappsTypography.labelMd(
-                      color: selected
-                          ? MacosTokens.accent
-                          : MacosText.primary(context)),
+                    color: selected
+                        ? AppColors.accent(context)
+                        : AppColors.textPrimary(context),
+                  ),
                 ),
               ),
               if (trailingBadge != null) ...[
@@ -534,8 +551,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
               ],
               Text(
                 '$count',
-                style: SecureappsTypography.labelSm(color: 
-                    MacosText.secondary(context)),
+                style: SecureappsTypography.labelSm(
+                  color: AppColors.textSecondary(context),
+                ),
               ),
             ],
           ),
@@ -567,7 +585,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
       child: Column(
         children: [
           _searchBar(context),
-          Container(height: 1, color: MacosHairline.of(context)),
+          Container(height: 1, color: AppColors.hairline(context)),
           if (findings.isEmpty)
             Expanded(
               child: Center(
@@ -576,13 +594,18 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.filter_alt_off_outlined,
-                          size: 40,
-                          color: MacosText.tertiary(context)),
+                      Icon(
+                        Icons.filter_alt_off_outlined,
+                        size: 40,
+                        color: AppColors.textTertiary(context),
+                      ),
                       const SizedBox(height: 12),
-                      Text('No findings match filters',
-                          style: SecureappsTypography.bodyMd(color: 
-                              MacosText.secondary(context))),
+                      Text(
+                        'No findings match filters',
+                        style: SecureappsTypography.bodyMd(
+                          color: AppColors.textSecondary(context),
+                        ),
+                      ),
                       const SizedBox(height: 4),
                       TextButton(
                         onPressed: () => setState(() {
@@ -625,29 +648,40 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
   Widget _searchBar(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      color: MacosSidebarBg.of(context),
+      color: AppColors.sidebar(context),
       child: TextField(
         focusNode: _searchFocus,
-        style: SecureappsTypography.bodyMd(color: MacosText.primary(context)),
+        style: SecureappsTypography.bodyMd(
+          color: AppColors.textPrimary(context),
+        ),
         decoration: InputDecoration(
-          prefixIcon: Icon(Icons.search, size: 18, color: MacosText.tertiary(context)),
+          prefixIcon: Icon(
+            Icons.search,
+            size: 18,
+            color: AppColors.textTertiary(context),
+          ),
           hintText: 'Filter findings',
-          hintStyle: SecureappsTypography.bodyMd(color: MacosText.tertiary(context)),
+          hintStyle: SecureappsTypography.bodyMd(
+            color: AppColors.textTertiary(context),
+          ),
           filled: true,
-          fillColor: MacosContentBg.surfaceAlt(context),
+          fillColor: AppColors.surfaceAlt(context),
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(vertical: 8),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(MacosTokens.radiusMd),
-            borderSide: BorderSide(color: MacosHairline.of(context)),
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            borderSide: BorderSide(color: AppColors.hairline(context)),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(MacosTokens.radiusMd),
-            borderSide: BorderSide(color: MacosHairline.of(context)),
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            borderSide: BorderSide(color: AppColors.hairline(context)),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(MacosTokens.radiusMd),
-            borderSide: const BorderSide(color: MacosTokens.accent, width: 1.5),
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            borderSide: BorderSide(
+              color: AppColors.accent(context),
+              width: 1.5,
+            ),
           ),
         ),
         onChanged: (v) => setState(() => _search = v),
@@ -662,18 +696,25 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.task_alt,
-                size: 64, color: MacosText.tertiary(context)),
+            Icon(
+              Icons.task_alt,
+              size: 64,
+              color: AppColors.textTertiary(context),
+            ),
             const SizedBox(height: 16),
-            Text('Select a finding',
-                style: SecureappsTypography.headingMd(color: 
-                    MacosText.secondary(context))),
+            Text(
+              'Select a finding',
+              style: SecureappsTypography.headingMd(
+                color: AppColors.textSecondary(context),
+              ),
+            ),
             const SizedBox(height: 6),
             Text(
               'Choose an item from the list to inspect its details, evidence, and remediation.',
               textAlign: TextAlign.center,
-              style: SecureappsTypography.bodyMd(color: 
-                  MacosText.tertiary(context)),
+              style: SecureappsTypography.bodyMd(
+                color: AppColors.textTertiary(context),
+              ),
             ),
           ],
         ),
@@ -683,14 +724,14 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
 
   Widget _emptyShell(BuildContext context) {
     return Scaffold(
-      backgroundColor: MacosContentBg.of(context),
+      backgroundColor: AppColors.window(context),
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/'),
         ),
         title: const Text('Results'),
-        backgroundColor: MacosSidebarBg.of(context),
+        backgroundColor: AppColors.sidebar(context),
       ),
       body: Center(
         child: Padding(
@@ -698,17 +739,24 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.folder_off_outlined,
-                  size: 64, color: MacosText.tertiary(context)),
+              Icon(
+                Icons.folder_off_outlined,
+                size: 64,
+                color: AppColors.textTertiary(context),
+              ),
               const SizedBox(height: 16),
-              Text('No scan run yet',
-                  style: SecureappsTypography.headingMd(color: 
-                      MacosText.secondary(context))),
+              Text(
+                'No scan run yet',
+                style: SecureappsTypography.headingMd(
+                  color: AppColors.textSecondary(context),
+                ),
+              ),
               const SizedBox(height: 6),
               Text(
                 'Drop a project on the home screen to start a scan.',
-                style: SecureappsTypography.bodyMd(color: 
-                    MacosText.tertiary(context)),
+                style: SecureappsTypography.bodyMd(
+                  color: AppColors.textTertiary(context),
+                ),
               ),
               const SizedBox(height: 20),
               FilledButton.icon(
@@ -723,7 +771,11 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
     );
   }
 
-  Future<void> _export(BuildContext context, ScanResult result, String format) async {
+  Future<void> _export(
+    BuildContext context,
+    ScanResult result,
+    String format,
+  ) async {
     final ext = format == 'sarif' ? 'sarif' : format;
     final path = await FilePicker.platform.saveFile(
       dialogTitle: 'Save $format report',
@@ -735,9 +787,13 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
     String content;
     switch (format) {
       case 'json':
-        content = const JsonEncoder.withIndent('  ').convert(JsonExporter.export(result));
+        content = const JsonEncoder.withIndent(
+          '  ',
+        ).convert(JsonExporter.export(result));
       case 'sarif':
-        content = const JsonEncoder.withIndent('  ').convert(SarifExporter.export(result));
+        content = const JsonEncoder.withIndent(
+          '  ',
+        ).convert(SarifExporter.export(result));
       case 'html':
         content = HtmlExporter.export(result);
       default:
@@ -745,7 +801,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
     }
     await File(path).writeAsString(content);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Saved to $path')));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Saved to $path')));
   }
 }
 
@@ -758,10 +816,7 @@ class _DotBadge extends StatelessWidget {
     return Container(
       width: 8,
       height: 8,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-      ),
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }

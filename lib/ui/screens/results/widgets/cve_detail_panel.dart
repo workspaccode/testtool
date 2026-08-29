@@ -3,9 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../domain/models/severity.dart';
 import '../../../../domain/models/vulnerability.dart';
 import '../../../state/ai_providers.dart';
-import '../../../theme/macos_tokens.dart';
+import '../../../theme/app_tokens.dart';
 import '../../../theme/typography.dart';
 import '../../../widgets/code_block.dart';
 import '../../../widgets/severity_badge.dart';
@@ -38,16 +39,22 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
   String _formatForCopy() {
     final buf = StringBuffer();
     buf.writeln('[${finding.ruleId}] ${finding.title}');
-    buf.writeln('Severity: ${finding.severity.name.toUpperCase()}'
-        '${finding.cvssScore != null ? ' (CVSS ${finding.cvssScore!.toStringAsFixed(1)})' : ''}');
-    buf.writeln('Category: ${finding.category.name.toUpperCase()}'
-        ' · Scanner: ${finding.scannerName}');
+    buf.writeln(
+      'Severity: ${finding.severity.name.toUpperCase()}'
+      '${finding.cvssScore != null ? ' (CVSS ${finding.cvssScore!.toStringAsFixed(1)})' : ''}',
+    );
+    buf.writeln(
+      'Category: ${finding.category.name.toUpperCase()}'
+      ' · Scanner: ${finding.scannerName}',
+    );
     if (finding.cveId != null) buf.writeln('CVE: ${finding.cveId}');
     if (finding.cweId != null) buf.writeln('CWE: ${finding.cweId}');
     if (finding.affectedPackage != null) {
-      buf.writeln('Package: ${finding.affectedPackage}'
-          '@${finding.affectedVersion ?? "?"}'
-          '${finding.fixedVersion != null ? " → fixed in ${finding.fixedVersion}" : ""}');
+      buf.writeln(
+        'Package: ${finding.affectedPackage}'
+        '@${finding.affectedVersion ?? "?"}'
+        '${finding.fixedVersion != null ? " → fixed in ${finding.fixedVersion}" : ""}',
+      );
     }
     if (finding.location != null) {
       final loc = finding.location!;
@@ -84,17 +91,17 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: MacosContentBg.of(context),
+      color: AppColors.window(context),
       child: Scrollbar(
         controller: _scrollController,
         thumbVisibility: true,
         child: SingleChildScrollView(
           controller: _scrollController,
-          padding: const EdgeInsets.symmetric(
-              horizontal: 32, vertical: 28),
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 28),
           child: ConstrainedBox(
             constraints: const BoxConstraints(
-                maxWidth: MacosTokens.contentMaxWidth),
+              maxWidth: AppTokens.contentMaxWidth,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -105,8 +112,9 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
                     if (finding.cvssScore != null)
                       Text(
                         'CVSS ${finding.cvssScore!.toStringAsFixed(1)}',
-                        style: SecureappsTypography.codeSm(color: 
-                            MacosText.secondary(context)),
+                        style: SecureappsTypography.codeSm(
+                          color: AppColors.textSecondary(context),
+                        ),
                       ),
                     const Spacer(),
                     IconButton(
@@ -114,7 +122,8 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
                       icon: const Icon(Icons.copy_outlined, size: 18),
                       onPressed: () async {
                         await Clipboard.setData(
-                            ClipboardData(text: _formatForCopy()));
+                          ClipboardData(text: _formatForCopy()),
+                        );
                         if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
@@ -142,18 +151,22 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
                     Flexible(
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
-                          color: MacosContentBg.surfaceAlt(context),
-                          borderRadius:
-                              BorderRadius.circular(MacosTokens.radiusXs),
+                          color: AppColors.surfaceAlt(context),
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusXs,
+                          ),
                         ),
                         child: Text(
                           finding.ruleId,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: SecureappsTypography.codeSm(color: 
-                              MacosText.secondary(context)),
+                          style: SecureappsTypography.codeSm(
+                            color: AppColors.textSecondary(context),
+                          ),
                         ),
                       ),
                     ),
@@ -162,8 +175,9 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
                 const SizedBox(height: 16),
                 SelectableText(
                   finding.title,
-                  style: SecureappsTypography.headingLg(color: 
-                      MacosText.primary(context)),
+                  style: SecureappsTypography.headingLg(
+                    color: AppColors.textPrimary(context),
+                  ),
                 ),
                 const SizedBox(height: 20),
                 if (finding.affectedPackage != null) _packageBox(context),
@@ -172,9 +186,12 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
                 _section(context, 'Description', finding.description),
                 if (finding.evidence?.snippet != null) ...[
                   const SizedBox(height: 20),
-                  Text('Evidence',
-                      style: SecureappsTypography.headingSm(color: 
-                          MacosText.primary(context))),
+                  Text(
+                    'Evidence',
+                    style: SecureappsTypography.headingSm(
+                      color: AppColors.textPrimary(context),
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   CodeBlock(
                     code: finding.evidence!.snippet!,
@@ -192,18 +209,19 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
-                          color: MacosContentBg.surfaceAlt(context),
-                          borderRadius:
-                              BorderRadius.circular(MacosTokens.radiusXs),
+                          color: AppColors.surfaceAlt(context),
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusXs,
+                          ),
                         ),
                         child: Text(
                           finding.cweId!,
-                          style: TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 11,
-                            color: MacosText.secondary(context),
+                          style: SecureappsTypography.codeSm(
+                            color: AppColors.textSecondary(context),
                           ),
                         ),
                       ),
@@ -212,9 +230,12 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
                 ],
                 if (finding.references.isNotEmpty) ...[
                   const SizedBox(height: 20),
-                  Text('References',
-                      style: SecureappsTypography.headingSm(color: 
-                          MacosText.primary(context))),
+                  Text(
+                    'References',
+                    style: SecureappsTypography.headingSm(
+                      color: AppColors.textPrimary(context),
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   ...finding.references.map(_refLink),
                 ],
@@ -231,9 +252,9 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
       padding: const EdgeInsets.all(14),
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: MacosContentBg.surface(context),
-        borderRadius: BorderRadius.circular(MacosTokens.radiusMd),
-        border: Border.all(color: MacosHairline.of(context)),
+        color: AppColors.surface(context),
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
       child: Row(
         children: [
@@ -243,12 +264,17 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Package',
-                    style: TextStyle(
-                        color: MacosText.secondary(context), fontSize: 11)),
+                Text(
+                  'Package',
+                  style: SecureappsTypography.labelSm(
+                    color: AppColors.textSecondary(context),
+                  ),
+                ),
                 SelectableText(
                   '${finding.affectedPackage} @ ${finding.affectedVersion ?? "?"}',
-                  style: const TextStyle(fontFamily: 'monospace'),
+                  style: SecureappsTypography.codeSm(
+                    color: AppColors.textPrimary(context),
+                  ),
                 ),
               ],
             ),
@@ -259,16 +285,17 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Fixed in',
-                    style: TextStyle(
-                        color: MacosText.secondary(context), fontSize: 11)),
+                Text(
+                  'Fixed in',
+                  style: SecureappsTypography.labelSm(
+                    color: AppColors.textSecondary(context),
+                  ),
+                ),
                 SelectableText(
                   finding.fixedVersion!,
-                  style: TextStyle(
-                    fontFamily: 'monospace',
-                    color: MacosTokens.low,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: SecureappsTypography.codeSm(
+                    color: AppColors.severity(context, Severity.low),
+                  ).copyWith(fontWeight: FontWeight.w600),
                 ),
               ],
             ),
@@ -289,9 +316,9 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
       padding: const EdgeInsets.all(14),
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: MacosContentBg.surface(context),
-        borderRadius: BorderRadius.circular(MacosTokens.radiusMd),
-        border: Border.all(color: MacosHairline.of(context)),
+        color: AppColors.surface(context),
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
       child: Row(
         children: [
@@ -301,12 +328,17 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Location',
-                    style: TextStyle(
-                        color: MacosText.secondary(context), fontSize: 11)),
+                Text(
+                  'Location',
+                  style: SecureappsTypography.labelSm(
+                    color: AppColors.textSecondary(context),
+                  ),
+                ),
                 SelectableText(
                   ref.toString(),
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                  style: SecureappsTypography.codeSm(
+                    color: AppColors.textPrimary(context),
+                  ),
                 ),
               ],
             ),
@@ -334,13 +366,19 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title,
-            style: SecureappsTypography.headingSm(color: 
-                MacosText.primary(context))),
+        Text(
+          title,
+          style: SecureappsTypography.headingSm(
+            color: AppColors.textPrimary(context),
+          ),
+        ),
         const SizedBox(height: 8),
-        SelectableText(body,
-            style: SecureappsTypography.bodyLg(color: 
-                MacosText.primary(context))),
+        SelectableText(
+          body,
+          style: SecureappsTypography.bodyLg(
+            color: AppColors.textPrimary(context),
+          ),
+        ),
       ],
     );
   }
@@ -358,10 +396,9 @@ class _CveDetailPanelState extends ConsumerState<CveDetailPanel> {
             Expanded(
               child: Text(
                 url,
-                style: const TextStyle(
-                  decoration: TextDecoration.underline,
-                  fontSize: 12,
-                ),
+                style: SecureappsTypography.codeSm(
+                  color: AppColors.accent(context),
+                ).copyWith(decoration: TextDecoration.underline),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
